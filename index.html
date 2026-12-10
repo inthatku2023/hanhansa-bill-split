@@ -258,7 +258,22 @@
                 animation: none
             }
         }
-    </style>
+    
+/* HANHANSA_UX_V5: mobile readability and destructive action */
+body { font-size: 18px; line-height: 1.5; }
+.app { max-width: 480px; }
+h1 { font-size: 29px; } h2 { font-size: 22px; } h3 { font-size: 19px; }
+.muted, .message, .warning { font-size: 14px; line-height: 1.55; }
+.btn { font-size: 17px; min-height: 48px; }
+.input, select, input { font-size: 17px; }
+.role b { font-size: 18px; }
+.chip { font-size: 16px; min-height: 44px; }
+.menuitem { font-size: 17px; }
+.art { font-size: 105px; }
+.btn.danger { background: #fff1f1; border: 2px solid #e77a7a; border-bottom: 4px solid #c74444; color: #bc2929; }
+.btn.danger:active { transform: translateY(2px); }
+.hanhansa-vat-card { background: #f8fff8; }
+</style>
 </head>
 
 <body>
@@ -291,10 +306,10 @@
                     <div id="names" class="names"></div>
                 </div>
                 <div class="card" id="receiptOCRPanel">
-  <h2>📸 สแกนใบเสร็จด้วย Michelin AI</h2>
+  <h2>📸 สแกนใบเสร็จ</h2>
   <p class="muted">ถ่ายรูปใบเสร็จแล้วตรวจสอบรายการก่อนเลือกคนกิน</p>
   <input class="input" id="receiptImage" type="file" accept="image/jpeg,image/png,image/webp" capture="environment">
-  <button type="button" class="btn alt wide" id="receiptScan">✨ อ่านรายการอาหาร</button>
+  <button type="button" class="btn alt wide" id="receiptScan">📸 อ่านใบเสร็จ</button>
   <p class="message" id="receiptScanStatus" role="status"></p>
   <div id="receiptScanReview" class="hidden">
     <h3 id="receiptRestaurant"></h3>
@@ -304,19 +319,7 @@
     <button type="button" class="btn wide" id="receiptApply">✅ ใช้รายการอาหารที่ตรวจสอบแล้ว</button>
   </div>
 </div>
-<div class="card">
-                    <h2>🍱 เมนูอาหาร</h2>
-                    <div class="row"><input id="foodName" class="input" placeholder="ชื่ออาหาร"><input id="foodPrice"
-                            class="input" type="number" min="0" placeholder="ราคา"></div><button id="addFood"
-                        class="btn alt wide">＋ เพิ่มเมนู</button>
-                    <div id="foodList"></div><button id="start" class="btn wide">🎮 เลือกคนกินทีละจาน</button>
-                </div>
-                <div class="card">
-                    <h2>🧾 ค่าบริการ</h2>
-                    <div class="row"><label><input type="checkbox" id="service" checked> Service
-                            charge</label><label><input type="number" id="rate" value="10" min="0" max="100"> %</label>
-                    </div>
-                    <div class="row">
+<div class="card hanhansa-vat-card"><h2>🧾 VAT</h2><div class="row">
                         <label>
                             <input type="checkbox" id="vat" checked>
                             VAT
@@ -331,7 +334,21 @@
                             max="100"
                             > %
                         </label>
-                        </div>
+                        </div></div>
+<div class="card">
+                    <h2>🍱 เมนูอาหาร</h2>
+                    <div class="row"><input id="foodName" class="input" placeholder="ชื่ออาหาร"><input id="foodPrice"
+                            class="input" type="number" min="0" placeholder="ราคา"></div><button id="addFood"
+                        class="btn alt wide">＋ เพิ่มเมนู</button>
+                    <div id="foodList"></div>
+<button id="clearAllFood" type="button" class="btn danger wide">🗑️ ลบเมนูทั้งหมด</button><button id="start" class="btn wide">🎮 เลือกคนกินทีละจาน</button>
+                </div>
+                <div class="card">
+                    <h2>🧾 ค่าบริการ</h2>
+                    <div class="row"><label><input type="checkbox" id="service" checked> Service
+                            charge</label><label><input type="number" id="rate" value="10" min="0" max="100"> %</label>
+                    </div>
+                    
                 </div><button id="publish" class="btn wide">🚀 บันทึกบิลออนไลน์ให้เพื่อนเข้าห้อง</button>
             </div>
             <div class="card">
@@ -378,7 +395,7 @@
                 <p id="guestMessage" class="message" role="status"></p>
             </div>
         </section>
-        <p class="muted center">🐸 Supabase online beta • ใช้เพื่อทดลองเท่านั้น</p>
+        <p class="muted center">🐸 หารหรรษา • แบ่งบิลได้ง่าย ๆ</p>
     </main>
 
     <script src="./config.js"></script>
@@ -389,7 +406,66 @@
         const PUBLISHABLE_KEY = window.APP_CONFIG.SUPABASE_PUBLISHABLE_KEY;
         const API = `${PROJECT_URL}/functions/v1/hanhansa-api`; 
         const $ = id => document.getElementById(id); const money = n => '฿' + Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); 
-        let room = null, idx = 0, guestData = null; const defaultFoods = () => [{ name: 'ข้าวกะเพราไข่ดาว', price: 89, eaters: [0] }, { name: 'ราเมงหมูชาชู', price: 159, eaters: [1] }, { name: 'ชาไทยเย็น', price: 65, eaters: [0, 1] }, { name: 'เฟรนช์ฟรายส์', price: 120, eaters: [0, 1, 2] }]; const icon = n => /ชา|น้ำ|กาแฟ|tea|coffee/i.test(n) ? '🧋' : /ราเมง|ก๋วยเตี๋ยว/i.test(n) ? '🍜' : /ข้าว/i.test(n) ? '🍚' : /เฟรนช์|ทอด/i.test(n) ? '🍟' : '🍽️'; function show(id) { ['home', 'host', 'quest', 'guest', 'guestRoom'].forEach(s => $(s).classList.toggle('hidden', s !== id)); window.scrollTo(0, 0) } async function api(data) { if (PUBLISHABLE_KEY.startsWith('PASTE_')) throw Error('กรุณาใส่ Supabase Publishable Key ใน index.html ก่อน'); let r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': PUBLISHABLE_KEY }, body: JSON.stringify(data) }); let j = await r.json(); if (!r.ok) throw Error(j.error || 'API error ' + r.status); return j } function persist() { if (room) try { localStorage.setItem('hanhansa_owner', JSON.stringify(room)) } catch (e) { } } function renderHost() { $('code').textContent = room.room_code; $('count').textContent = room.members.length; $('names').replaceChildren(); room.members.forEach((n, i) => { let input = document.createElement('input'); input.className = 'input'; input.value = n; input.setAttribute('aria-label', 'ชื่อคนที่ ' + (i + 1)); input.onchange = () => { room.members[i] = input.value.trim() || 'คนที่ ' + (i + 1); persist(); renderHost() }; $('names').append(input) }); $('foodList').replaceChildren(); room.items.forEach((f, i) => { let line = document.createElement('div'); line.className = 'menuitem'; line.textContent = icon(f.name) + ' ' + f.name + ' · ' + money(f.price) + ' '; let b = document.createElement('button'); b.className = 'btn alt'; b.textContent = 'ลบ'; b.onclick = () => { room.items.splice(i, 1); persist(); renderHost() }; line.append(b); $('foodList').append(line) }); $('editArea').classList.toggle('hidden', !!room.published); renderSummary() } function calc() { let subtotal = room.items.reduce((s, f) => s + f.price, 0), rate = room.service ? room.rate / 100 : 0, total = subtotal * (1 + rate) * 1.07; return { total, shares: room.members.map((_, i) => room.items.reduce((s, f) => s + (f.eaters.includes(i) ? f.price / f.eaters.length : 0), 0) * (1 + rate) * 1.07) } } function renderSummary() { let c = calc(); $('summary').replaceChildren(); let t = document.createElement('div'); t.className = 'total'; t.textContent = 'รวม ' + money(c.total); $('summary').append(t); room.members.forEach((name, i) => { let line = document.createElement('div'); line.className = 'row'; let a = document.createElement('span'), b = document.createElement('b'); a.textContent = name; b.textContent = money(c.shares[i]); line.append(a, b); $('summary').append(line) }) } function renderQuest() { let f = room.items[idx]; $('step').textContent = 'จานที่ ' + (idx + 1) + ' / ' + room.items.length; $('progressBar').style.width = ((idx + 1) / room.items.length * 100) + '%'; $('icon').textContent = icon(f.name); $('title').textContent = f.name; $('price').textContent = money(f.price); $('eaters').replaceChildren(); room.members.forEach((n, i) => { let b = document.createElement('button'); b.className = 'chip' + (f.eaters.includes(i) ? ' on' : ''); b.textContent = '🐸 ' + n; b.onclick = () => { f.eaters = f.eaters.includes(i) ? f.eaters.filter(x => x !== i) : [...f.eaters, i]; persist(); renderQuest() }; $('eaters').append(b) }); $('next').textContent = idx === room.items.length - 1 ? '🎉 ดูสรุป' : 'ต่อไป →' } $('hostRole').onclick = async () => { let b = $('hostRole'); b.disabled = true; try { let r = await api({ action: 'create-room' }); room = { room_code: r.room_code, owner_token: r.owner_token, members: ['เรา', 'มิน', 'บีม'], items: defaultFoods(), service: true, rate: 10, published: false }; persist(); renderHost(); show('host') } catch (e) { alert(e.message) } finally { b.disabled = false } }; $('guestRole').onclick = () => show('guest'); document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => show('home')); $('copy').onclick = async () => { try { await navigator.clipboard.writeText(room.room_code); $('copy').textContent = '✅ คัดลอกแล้ว' } catch (e) { $('copy').textContent = room.room_code } }; $('plus').onclick = () => { if (room.members.length >= 12) return; room.members.push('คนที่ ' + (room.members.length + 1)); persist(); renderHost() }; $('minus').onclick = () => { if (room.members.length <= 1) return; room.members.pop(); room.items.forEach(f => f.eaters = f.eaters.filter(i => i < room.members.length)); persist(); renderHost() }; $('addFood').onclick = () => { let name = $('foodName').value.trim(), price = Number($('foodPrice').value); if (!name || !Number.isFinite(price) || price < 0) return alert('กรอกชื่อและราคาก่อนนะ'); room.items.push({ name, price, eaters: [] }); $('foodName').value = ''; $('foodPrice').value = ''; persist(); renderHost() }; $('start').onclick = () => { if (!room.items.length) return; idx = 0; renderQuest(); show('quest') }; $('questBack').onclick = () => { renderHost(); show('host') }; $('next').onclick = () => { if (idx < room.items.length - 1) { idx++; renderQuest() } else { renderHost(); show('host') } }; $('previous').onclick = () => { if (idx > 0) { idx--; renderQuest() } }; $('service').onchange = () => { room.service = $('service').checked; persist(); renderSummary() }; $('rate').oninput = () => { room.rate = Math.max(0, Math.min(100, Number($('rate').value) || 0)); persist(); renderSummary() }; $('publish').onclick = async () => { let b = $('publish'); b.disabled = true; $('hostMessage').textContent = 'กำลังบันทึก...'; try { let r = await api({ action: 'save-bill', room_code: room.room_code, owner_token: room.owner_token, members: room.members, items: room.items, service: room.service, service_rate: room.rate }); room.published = true; persist(); renderHost(); $('hostMessage').textContent = '✅ บันทึกออนไลน์แล้ว! ให้เพื่อนใส่รหัส ' + r.room_code } catch (e) { $('hostMessage').textContent = '⚠️ ' + e.message } finally { b.disabled = false } }; $('refresh').onclick = async () => { try { let r = await api({ action: 'status', room_code: room.room_code }); $('summary').replaceChildren(); let t = document.createElement('div'); t.className = 'total'; t.textContent = 'ยอดรวม ' + money(r.grand_total); $('summary').append(t); r.members.forEach(m => { let line = document.createElement('div'); line.className = 'row'; line.textContent = m.member_name + ' · ' + money(m.amount_to_pay) + ' · ' + (m.payment_status === 'confirmed' ? '✅ ยืนยันแล้ว' : m.payment_status === 'submitted' ? '🧾 ส่งสลิปแล้ว' : '⏳ รอจ่าย'); if (m.payment_status === 'submitted') { let b = document.createElement('button'); b.className = 'btn alt'; b.textContent = 'ยืนยัน'; b.onclick = async () => { try { await api({ action: 'confirm-payment', room_code: room.room_code, owner_token: room.owner_token, member_id: m.id }); $('refresh').click() } catch (e) { alert(e.message) } }; line.append(b) } $('summary').append(line) }); $('hostMessage').textContent = '✅ อัปเดตสถานะแล้ว (โปรดตรวจสลิปจากช่องทางอื่นก่อนยืนยัน)' } catch (e) { $('hostMessage').textContent = '⚠️ ' + e.message } }; $('joinCode').oninput = () => { $('joinCode').value = $('joinCode').value.replace(/\D/g, '').slice(0, 8) }; $('join').onclick = async () => { try { guestData = await api({ action: 'join-room', room_code: $('joinCode').value }); $('guestCode').textContent = guestData.room_code; $('guestMember').replaceChildren(); guestData.members.forEach(m => $('guestMember').add(new Option(m.member_name, m.id))); updateDue(); show('guestRoom') } catch (e) { $('joinMessage').textContent = '⚠️ ' + e.message } }; function updateDue() { let m = guestData?.members.find(x => x.id === $('guestMember').value); $('due').textContent = m ? m.member_name + ' ต้องจ่าย ' + money(m.amount_to_pay) + ' · ' + (m.payment_status === 'pending' ? '⏳ รอจ่าย' : m.payment_status === 'submitted' ? '🧾 ส่งสลิปแล้ว' : '✅ ยืนยันแล้ว') : 'ยังไม่มีสมาชิก' } $('guestMember').onchange = updateDue; $('submit').onclick = async () => { let file = $('slip').files[0]; if (!file) return $('guestMessage').textContent = 'กรุณาเลือกภาพสลิปก่อน'; if (file.size > 5 * 1024 * 1024) return $('guestMessage').textContent = 'ไฟล์ใหญ่เกิน 5 MB'; if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return $('guestMessage').textContent = 'รองรับเฉพาะ JPEG/PNG/WEBP'; let b = $('submit'); b.disabled = true; try { let data = await new Promise((resolve, reject) => { let r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(file) }); let result = await api({ action: 'submit-payment', room_code: guestData.room_code, member_id: $('guestMember').value, slip_base64: data }); $('guestMessage').textContent = '✅ ' + result.message; guestData = await api({ action: 'status', room_code: guestData.room_code }); updateDue() } catch (e) { $('guestMessage').textContent = '⚠️ ' + e.message } finally { b.disabled = false } }; try { let saved = JSON.parse(localStorage.getItem('hanhansa_owner') || 'null'); if (saved?.room_code && saved?.owner_token) { room = saved; renderHost() } } catch (e) { } 
+        let room = null, idx = 0, guestData = null; const defaultFoods = () => [{ name: 'ข้าวกะเพราไข่ดาว', price: 89, eaters: [0] }, { name: 'ราเมงหมูชาชู', price: 159, eaters: [1] }, { name: 'ชาไทยเย็น', price: 65, eaters: [0, 1] }, { name: 'เฟรนช์ฟรายส์', price: 120, eaters: [0, 1, 2] }]; const icon = name => {
+  const n = String(name || '').toLowerCase().trim();
+  if (/กะเพรา|กระเพรา|ข้าว|rice|ข้าวผัด|fried rice|ข้าวมันไก่/.test(n)) return '🍚';
+  if (/ราเมง|ก๋วยเตี๋ยว|บะหมี่|เส้น|noodle|ramen|อุด้ง|udon/.test(n)) return '🍜';
+  if (/ส้มตำ|ยำ|สลัด|salad/.test(n)) return '🥗';
+  if (/ซูชิ|sushi|ข้าวปั้น/.test(n)) return '🍣';
+  if (/พิซซ่า|pizza/.test(n)) return '🍕';
+  if (/เบอร์เกอร์|burger/.test(n)) return '🍔';
+  if (/เฟรนช์ฟราย|มันฝรั่งทอด|fries|french fry/.test(n)) return '🍟';
+  if (/ไก่ทอด|fried chicken|น่องไก่/.test(n)) return '🍗';
+  if (/ไอศกรีม|ไอติม|ice cream/.test(n)) return '🍨';
+  if (/เค้ก|cake|บราวนี่|brownie/.test(n)) return '🍰';
+  if (/กาแฟ|coffee|ลาเต้|latte|เอสเปรสโซ|espresso/.test(n)) return '☕';
+  if (/ชาไทย|ชาเขียว|ชาเย็น|ชานม|ชานมไข่มุก|bubble tea|milk tea|ชาไข่มุก/.test(n)) return '🧋';
+  if (/น้ำเปล่า|น้ำดื่ม|water|น้ำแข็ง|ice cube/.test(n)) return '🧊';
+  if (/น้ำส้ม|น้ำผลไม้|juice|smoothie/.test(n)) return '🧃';
+  if (/โค้ก|เป๊ปซี่|โซดา|cola|soda|soft drink/.test(n)) return '🥤';
+  return '🍽️';
+}; function show(id) { ['home', 'host', 'quest', 'guest', 'guestRoom'].forEach(s => $(s).classList.toggle('hidden', s !== id)); window.scrollTo(0, 0) } async function api(data) { if (PUBLISHABLE_KEY.startsWith('PASTE_')) throw Error('กรุณาใส่ Supabase Publishable Key ใน index.html ก่อน'); let r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': PUBLISHABLE_KEY }, body: JSON.stringify(data) }); let j = await r.json(); if (!r.ok) throw Error(j.error || 'API error ' + r.status); return j } function persist() { if (room) try { localStorage.setItem('hanhansa_owner', JSON.stringify(room)) } catch (e) { } } function renderHost() { $('code').textContent = room.room_code; $('count').textContent = room.members.length; $('names').replaceChildren(); room.members.forEach((n, i) => { let input = document.createElement('input'); input.className = 'input'; input.value = n; input.setAttribute('aria-label', 'ชื่อคนที่ ' + (i + 1)); input.onchange = () => { room.members[i] = input.value.trim() || 'คนที่ ' + (i + 1); persist(); renderHost() }; $('names').append(input) }); $('foodList').replaceChildren(); room.items.forEach((f, i) => { let line = document.createElement('div'); line.className = 'menuitem'; line.textContent = icon(f.name) + ' ' + f.name + ' · ' + money(f.price) + ' '; let b = document.createElement('button'); b.className = 'btn alt'; b.textContent = 'ลบ'; b.onclick = () => { room.items.splice(i, 1); persist(); renderHost() }; line.append(b); $('foodList').append(line) }); $('editArea').classList.toggle('hidden', !!room.published); renderSummary() } function calc() { let subtotal = room.items.reduce((s, f) => s + f.price, 0), rate = room.service ? room.rate / 100 : 0, total = subtotal * (1 + rate) * 1.07; return { total, shares: room.members.map((_, i) => room.items.reduce((s, f) => s + (f.eaters.includes(i) ? f.price / f.eaters.length : 0), 0) * (1 + rate) * 1.07) } } function renderSummary() { let c = calc(); $('summary').replaceChildren(); let t = document.createElement('div'); t.className = 'total'; t.textContent = 'รวม ' + money(c.total); $('summary').append(t); room.members.forEach((name, i) => { let line = document.createElement('div'); line.className = 'row'; let a = document.createElement('span'), b = document.createElement('b'); a.textContent = name; b.textContent = money(c.shares[i]); line.append(a, b); $('summary').append(line) }) } function renderQuest() {
+  const playable = room.items.map((item, i) => Number(item.price) > 0 ? i : -1).filter(i => i >= 0);
+  if (!playable.length) { renderHost(); show('host'); return; }
+  idx = playable.includes(idx) ? idx : playable[0];
+  const stepIndex = playable.indexOf(idx);
+  const f = room.items[idx];
+  $('step').textContent = 'จานที่ ' + (stepIndex + 1) + ' / ' + playable.length;
+  $('progressBar').style.width = ((stepIndex + 1) / playable.length * 100) + '%';
+  $('icon').textContent = icon(f.name);
+  $('title').textContent = f.name;
+  $('price').textContent = money(f.price);
+  $('eaters').replaceChildren();
+  room.members.forEach((name, i) => {
+    const button = document.createElement('button');
+    button.className = 'chip' + (f.eaters.includes(i) ? ' on' : '');
+    button.textContent = '🐸 ' + name;
+    button.setAttribute('aria-pressed', String(f.eaters.includes(i)));
+    button.onclick = () => {
+      f.eaters = f.eaters.includes(i) ? f.eaters.filter(x => x !== i) : [...f.eaters, i];
+      persist(); renderQuest();
+    };
+    $('eaters').append(button);
+  });
+  $('next').textContent = stepIndex === playable.length - 1 ? '🎉 ดูสรุป' : 'ต่อไป →';
+  $('previous').style.visibility = stepIndex === 0 ? 'hidden' : 'visible';
+} $('hostRole').onclick = async () => { let b = $('hostRole'); b.disabled = true; try { let r = await api({ action: 'create-room' }); room = { room_code: r.room_code, owner_token: r.owner_token, members: ['เรา', 'มิน', 'บีม'], items: defaultFoods(), service: true, rate: 10, published: false }; persist(); renderHost(); show('host') } catch (e) { alert(e.message) } finally { b.disabled = false } }; $('guestRole').onclick = () => show('guest'); document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => show('home')); $('copy').onclick = async () => { try { await navigator.clipboard.writeText(room.room_code); $('copy').textContent = '✅ คัดลอกแล้ว' } catch (e) { $('copy').textContent = room.room_code } }; $('plus').onclick = () => { if (room.members.length >= 12) return; room.members.push('คนที่ ' + (room.members.length + 1)); persist(); renderHost() }; $('minus').onclick = () => { if (room.members.length <= 1) return; room.members.pop(); room.items.forEach(f => f.eaters = f.eaters.filter(i => i < room.members.length)); persist(); renderHost() }; $('addFood').onclick = () => { let name = $('foodName').value.trim(), price = Number($('foodPrice').value); if (!name || !Number.isFinite(price) || price < 0) return alert('กรอกชื่อและราคาก่อนนะ'); room.items.push({ name, price, eaters: [] }); $('foodName').value = ''; $('foodPrice').value = ''; persist(); renderHost() }; $('start').onclick = () => {
+  const playable = room.items.map((item, i) => Number(item.price) > 0 ? i : -1).filter(i => i >= 0);
+  if (!playable.length) { renderHost(); return; }
+  idx = playable[0]; renderQuest(); show('quest');
+}; $('questBack').onclick = () => { renderHost(); show('host') }; $('next').onclick = () => {
+  const playable = room.items.map((item, i) => Number(item.price) > 0 ? i : -1).filter(i => i >= 0);
+  const position = playable.indexOf(idx);
+  if (position >= 0 && position < playable.length - 1) { idx = playable[position + 1]; renderQuest(); }
+  else { renderHost(); show('host'); }
+}; $('previous').onclick = () => {
+  const playable = room.items.map((item, i) => Number(item.price) > 0 ? i : -1).filter(i => i >= 0);
+  const position = playable.indexOf(idx);
+  if (position > 0) { idx = playable[position - 1]; renderQuest(); }
+}; $('service').onchange = () => { room.service = $('service').checked; persist(); renderSummary() }; $('rate').oninput = () => { room.rate = Math.max(0, Math.min(100, Number($('rate').value) || 0)); persist(); renderSummary() }; $('publish').onclick = async () => {
+  room.items.forEach(item => { if (Number(item.price) === 0) item.eaters = room.members.map((_, i) => i); });
+  persist();
+ let b = $('publish'); b.disabled = true; $('hostMessage').textContent = 'กำลังบันทึก...'; try { let r = await api({ action: 'save-bill', room_code: room.room_code, owner_token: room.owner_token, members: room.members, items: room.items, service: room.service, service_rate: room.rate }); room.published = true; persist(); renderHost(); $('hostMessage').textContent = '✅ บันทึกออนไลน์แล้ว! ให้เพื่อนใส่รหัส ' + r.room_code } catch (e) { $('hostMessage').textContent = '⚠️ ' + e.message } finally { b.disabled = false } }; $('refresh').onclick = async () => { try { let r = await api({ action: 'status', room_code: room.room_code }); $('summary').replaceChildren(); let t = document.createElement('div'); t.className = 'total'; t.textContent = 'ยอดรวม ' + money(r.grand_total); $('summary').append(t); r.members.forEach(m => { let line = document.createElement('div'); line.className = 'row'; line.textContent = m.member_name + ' · ' + money(m.amount_to_pay) + ' · ' + (m.payment_status === 'confirmed' ? '✅ ยืนยันแล้ว' : m.payment_status === 'submitted' ? '🧾 ส่งสลิปแล้ว' : '⏳ รอจ่าย'); if (m.payment_status === 'submitted') { let b = document.createElement('button'); b.className = 'btn alt'; b.textContent = 'ยืนยัน'; b.onclick = async () => { try { await api({ action: 'confirm-payment', room_code: room.room_code, owner_token: room.owner_token, member_id: m.id }); $('refresh').click() } catch (e) { alert(e.message) } }; line.append(b) } $('summary').append(line) }); $('hostMessage').textContent = '✅ อัปเดตสถานะแล้ว (โปรดตรวจสลิปจากช่องทางอื่นก่อนยืนยัน)' } catch (e) { $('hostMessage').textContent = '⚠️ ' + e.message } }; $('joinCode').oninput = () => { $('joinCode').value = $('joinCode').value.replace(/\D/g, '').slice(0, 8) }; $('join').onclick = async () => { try { guestData = await api({ action: 'join-room', room_code: $('joinCode').value }); $('guestCode').textContent = guestData.room_code; $('guestMember').replaceChildren(); guestData.members.forEach(m => $('guestMember').add(new Option(m.member_name, m.id))); updateDue(); show('guestRoom') } catch (e) { $('joinMessage').textContent = '⚠️ ' + e.message } }; function updateDue() { let m = guestData?.members.find(x => x.id === $('guestMember').value); $('due').textContent = m ? m.member_name + ' ต้องจ่าย ' + money(m.amount_to_pay) + ' · ' + (m.payment_status === 'pending' ? '⏳ รอจ่าย' : m.payment_status === 'submitted' ? '🧾 ส่งสลิปแล้ว' : '✅ ยืนยันแล้ว') : 'ยังไม่มีสมาชิก' } $('guestMember').onchange = updateDue; $('submit').onclick = async () => { let file = $('slip').files[0]; if (!file) return $('guestMessage').textContent = 'กรุณาเลือกภาพสลิปก่อน'; if (file.size > 5 * 1024 * 1024) return $('guestMessage').textContent = 'ไฟล์ใหญ่เกิน 5 MB'; if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return $('guestMessage').textContent = 'รองรับเฉพาะ JPEG/PNG/WEBP'; let b = $('submit'); b.disabled = true; try { let data = await new Promise((resolve, reject) => { let r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(file) }); let result = await api({ action: 'submit-payment', room_code: guestData.room_code, member_id: $('guestMember').value, slip_base64: data }); $('guestMessage').textContent = '✅ ' + result.message; guestData = await api({ action: 'status', room_code: guestData.room_code }); updateDue() } catch (e) { $('guestMessage').textContent = '⚠️ ' + e.message } finally { b.disabled = false } }; try { let saved = JSON.parse(localStorage.getItem('hanhansa_owner') || 'null'); if (saved?.room_code && saved?.owner_token) { room = saved; renderHost() } } catch (e) { } 
 
 // Michelin receipt OCR integration (owner only, existing room token required).
 let ocrReceiptItems = [];
@@ -417,7 +493,7 @@ receiptScanButton.addEventListener('click', async () => {
   if (!room || !room.owner_token) { receiptStatus.textContent = 'กรุณาสร้างห้องก่อน'; return; }
   receiptScanButton.disabled = true;
   receiptReview.classList.add('hidden');
-  receiptStatus.textContent = '⏳ Michelin AI กำลังอ่านใบเสร็จ...';
+  receiptStatus.textContent = '⏳ กำลังอ่านใบเสร็จ...';
   try {
     const image_data_url = await receiptToJpeg(file);
     const baseUrl = window.APP_CONFIG?.SUPABASE_URL;
@@ -454,7 +530,7 @@ receiptScanButton.addEventListener('click', async () => {
       wrap.append(name, amount); rows.append(wrap);
     });
     receiptReview.classList.remove('hidden');
-    receiptStatus.textContent = '✅ OCR สำเร็จ ตรวจสอบชื่อและราคาก่อนกดใช้รายการ';
+    receiptStatus.textContent = '✅ อ่านใบเสร็จเรียบร้อย ตรวจสอบชื่อและราคาก่อนดำเนินการ';
   } catch (error) {
     receiptStatus.textContent = '⚠️ ' + (error?.message || 'OCR ไม่สำเร็จ');
   } finally { receiptScanButton.disabled = false; }
@@ -468,6 +544,14 @@ $('receiptApply').addEventListener('click', () => {
   receiptStatus.textContent = '✅ เพิ่มรายการแล้ว ไป Food Quest เพื่อเลือกคนกินแต่ละจาน';
 });
 
+
+$('clearAllFood').addEventListener('click', () => {
+  if (!room || room.published) return;
+  if (!room.items.length) return;
+  if (!window.confirm('ลบรายการอาหารทั้งหมดในห้องนี้ใช่ไหม?')) return;
+  room.items = [];
+  persist(); renderHost();
+});
 })();
     </script>
 </body>
