@@ -32,7 +32,7 @@ const errors = [];
 
 const browser = await chromium.launch();
 try {
-  const ownerCtx = await browser.newContext(phone);
+  const ownerCtx = await browser.newContext({ ...phone, permissions: ['clipboard-read', 'clipboard-write'] });
   const guestCtx = await browser.newContext(phone);
   const owner = await ownerCtx.newPage();
   const guest = await guestCtx.newPage();
@@ -179,8 +179,10 @@ try {
   log('guest: scan → tap name → one tap to attach slip (auto-sent)');
 
   // ---- 8. Owner: status tab shows a badge, inline slip, confirm ----
-  await main(owner).click();   // 🔄 อัปเดตสถานะการจ่าย
+  // coming back to the app refreshes the status by itself (no button press)
+  await owner.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await owner.waitForSelector('.tabs button[data-tab="status"] .badge');
+  await owner.click('.tabs button[data-tab="status"]');
   await owner.click('#statusList button:has-text("ดูสลิป")');
   await owner.waitForFunction(() => document.querySelector('#statusList img')?.naturalWidth > 0);
   await shot(owner, '08-step5-status');
@@ -197,15 +199,47 @@ try {
   await guest.waitForSelector('#payView:not(.hidden) #due .pill.confirmed');
   log('guest: confirmed, button disabled, name remembered after reload');
 
-  // ---- 10. Owner reload resumes on step 5 ----
+  // ---- 10. Owner reload lands back in the same room; "my rooms" on a new tab ----
   await owner.reload();
-  await owner.waitForSelector('#resumeHost:not(.hidden)');
-  await owner.click('#resumeHost');
-  await owner.waitForFunction(() => document.querySelector('#stepper li.now')?.dataset.step === '5');
-  await owner.waitForSelector('.tabs button.on[data-tab="invite"]');
-  log('owner resumed room after reload');
+  await owner.waitForFunction(() => !document.querySelector('#host').classList.contains('hidden')
+    && document.querySelector('#stepper li.now')?.dataset.step === '5');
+  await owner.click('.tabs button[data-tab="status"]');
+  await owner.waitForSelector('#statusList .pill.confirmed');
+  const tab2 = await ownerCtx.newPage();
+  await tab2.goto(BASE);
+  await tab2.click(`#myRoomList button:has-text("${code}")`);
+  await tab2.waitForSelector('.tabs button.on[data-tab="invite"]');
+  await tab2.close();
+  log('owner: reload stays in the room; new tab lists "my rooms"');
 
-  // ---- 11. Manual code entry + OCR auto-scan in a second room ----
+  // ---- 11. Owner recovery link restores the room on another device ----
+  await owner.click('#ownerLinkCard summary');
+  await owner.click('#copyOwnerLink');
+  const ownerLink = await owner.evaluate(() => navigator.clipboard.readText());
+  assert.match(ownerLink, /#owner=\d+&key=/);
+  const device2 = await browser.newContext(phone);
+  const d2 = await device2.newPage();
+  await d2.goto(ownerLink);
+  await d2.waitForSelector('#statusList, #host:not(.hidden)');
+  await d2.waitForFunction(() => document.querySelector('#hostMessage').textContent.includes('กู้คืนห้องแล้ว'));
+  assert.equal(new URL(d2.url()).hash, '', 'key removed from the address bar');
+  await d2.click('.tabs button[data-tab="status"]');
+  await d2.waitForSelector('#statusList .pill.confirmed');
+  await shot(d2, '09-owner-restored');
+  // a wrong key is refused and does not overwrite the saved key
+  let alertText = '';
+  const d3 = await device2.newPage();
+  d3.on('dialog', d => { alertText = d.message(); d.accept(); });
+  await d3.goto(ownerLink.replace(/key=[^&]+/, 'key=wrong-key'));
+  await d3.waitForFunction(() => !document.querySelector('#home').classList.contains('hidden'));
+  for (let i = 0; i < 20 && !alertText; i++) await d3.waitForTimeout(100);
+  assert.match(alertText, /เปิดลิงก์เจ้าของห้องไม่ได้/);
+  const savedKey = await d3.evaluate(() => JSON.parse(localStorage.getItem('hanhansa_owner_rooms'))[0].owner_token);
+  assert.equal(savedKey, new URLSearchParams(new URL(ownerLink).hash.slice(1)).get('key'));
+  await device2.close();
+  log('owner recovery link works on a new device; wrong key refused');
+
+  // ---- 12. Guest: manual code entry survives reload; "last room" on home ----
   const g2 = await guestCtx.newPage();
   await g2.goto(BASE);
   await g2.click('#guestRole');
@@ -215,16 +249,26 @@ try {
   await g2.fill('#joinCode', code);
   await g2.click('#join');
   await g2.waitForSelector('#guestRoom:not(.hidden)');
+  await g2.reload();
+  await g2.waitForSelector('#guestRoom:not(.hidden) #payView:not(.hidden)');
+  await g2.click('#guestRoom [data-home]');
+  await g2.waitForSelector('#resumeGuest:not(.hidden)');
+  await g2.click('#resumeGuest');
+  await g2.waitForSelector('#guestRoom:not(.hidden)');
+  log('guest: reload stays in room; home offers the last room');
 
+  // ---- 13. A second room keeps the first one; OCR auto-scan ----
   await owner.click('[data-home]');
-  await owner.click('#hostRole');            // confirm() for replacing the room is auto-accepted
+  await owner.click('#hostRole');
   await owner.waitForFunction(c => document.querySelector('#code').textContent !== c, code);
   await main(owner).click();
   await owner.setInputFiles('#receiptImage', { name: 'receipt.png', mimeType: 'image/png', buffer: qrPng });
   await owner.waitForSelector('#receiptScanReview:not(.hidden)');
   await owner.click('#receiptApply');
   assert.deepEqual(await owner.$$eval('#foodList .v6-group', e => e.map(x => x.textContent)), ['🍱 อาหาร (2)', '🧋 เครื่องดื่ม (1)']);
-  log('manual code entry; OCR starts right after choosing a photo');
+  await owner.click('[data-home]');
+  assert.equal(await owner.$$eval('#myRoomList button', b => b.length), 2, 'old room still listed');
+  log('second room keeps the first; OCR starts right after choosing a photo');
   await decoder.close();
 
   assert.deepEqual(errors, []);

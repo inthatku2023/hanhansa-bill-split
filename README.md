@@ -39,7 +39,8 @@
 **General**
 - Thai UI optimised for iPhone Safari: large tap targets, safe-area aware, honours reduced motion.
 - Images are resized to compact JPEG in the browser (HEIC supported) before upload.
-- The owner's room survives page reloads, and a participant's name choice is remembered.
+- **Never lose a room:** after a reload (or when iOS reloads the tab) the app returns to the same room and step. Home lists up to 10 **"my rooms"**, and a private **owner recovery link** restores owner access in another browser or on another device.
+- The status refreshes automatically when you come back to the app, and every 30 s while the owner is on the collect-money screen.
 
 ## How it works
 
@@ -156,6 +157,7 @@ The end-to-end test runs two iPhone-sized browsers against the mock backend. It 
 ## Security & privacy
 
 - No user accounts. The bill owner holds an `owner_token` in the browser's local storage, which authorises owner-only actions.
+- The owner recovery link carries the token in the URL **fragment** (`#owner=…&key=…`). Browsers never send the fragment to a server, and the app removes it from the address bar after opening. The key is checked with an owner-only call before it replaces a saved one. Anyone holding this link can act as the owner, so the UI tells the owner not to share it.
 - Payment QRs and slips are stored in a **private** bucket and served via short-lived signed URLs. Expired links are fetched again automatically.
 - Only the publishable key is sent to the browser. LLM gateway keys and the service-role key stay in Edge Function secrets.
 - **A slip is not proof of payment.** The owner must check the actual bank transaction before confirming, and the UI says so at the point of confirmation.

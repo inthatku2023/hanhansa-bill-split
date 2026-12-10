@@ -345,6 +345,12 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
 .link-btn { border: 0; background: none; color: #bdf5c8; font: inherit; font-size: 15px; text-decoration: underline; padding: 6px 0 0; }
 .person-items { font-size: 14px; color: #778d7d; margin: -6px 0 6px; }
 .slip-panel { width: 100%; }
+.my-rooms { margin-top: 18px; }
+.my-rooms h3 { margin: 0 0 6px; }
+.room-btn { display: block; width: 100%; text-align: left; margin-top: 8px; }
+.room-btn small { display: block; font-weight: 600; color: #5d7363; font-size: 14px; }
+.owner-link summary { font-weight: 850; cursor: pointer; }
+.owner-link .two { margin-top: 10px; }
 </style>
 </head>
 
@@ -365,7 +371,11 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
                 </button><button id="guestRole" class="role"><span>💸</span><b>ผู้จ่ายเงิน</b>
                     <p class="muted">สแกน QR หรือใส่รหัสห้อง</p>
                 </button></div>
-            <button id="resumeHost" type="button" class="btn alt wide hidden">👑 กลับไปห้องเดิม <span id="resumeCode"></span></button>
+            <button id="resumeGuest" type="button" class="btn alt wide hidden">💸 กลับไปห้องที่เข้าล่าสุด <span id="resumeGuestCode"></span></button>
+            <div id="myRooms" class="my-rooms hidden">
+                <h3>👑 ห้องของฉัน</h3>
+                <div id="myRoomList"></div>
+            </div>
         </section>
 
         <!-- ================= OWNER ================= -->
@@ -469,6 +479,12 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
                     <div id="statusList"><p class="muted">กด "อัปเดตสถานะ" ด้านล่างเพื่อดูว่าใครจ่ายแล้ว</p></div>
                     <p class="muted">⚠️ สลิปไม่ใช่หลักฐานว่าเงินเข้าแล้ว เช็กยอดในแอปธนาคารก่อนกดยืนยัน</p>
                 </div>
+                <details class="card owner-link" id="ownerLinkCard">
+                    <summary>🔐 กันห้องหาย: เก็บลิงก์เจ้าของห้อง</summary>
+                    <p class="muted">ถ้าเผลอปิดแอป เปิดจากแอปอื่น หรือเปลี่ยนเครื่อง เปิดลิงก์นี้เพื่อกลับมาจัดการห้องได้</p>
+                    <p class="notice">🙅 ห้ามส่งให้เพื่อน ใครมีลิงก์นี้ยืนยันการจ่ายแทนเราได้ ส่งเก็บไว้ในแชทของตัวเองเท่านั้น</p>
+                    <div class="two"><button id="shareOwnerLink" type="button" class="btn">📤 ส่งเก็บไว้</button><button id="copyOwnerLink" type="button" class="btn alt">🔗 คัดลอก</button></div>
+                </details>
             </div>
         </section>
 
@@ -532,8 +548,12 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
   const PUBLISHABLE_KEY = String(CONFIG.SUPABASE_PUBLISHABLE_KEY || '');
   const API = PROJECT_URL + '/functions/v1/hanhansa-api';
   const OCR_API = PROJECT_URL + '/functions/v1/hanhansa-ocr';
-  const OWNER_KEY = 'hanhansa_owner';
+  const OWNER_KEY = 'hanhansa_owner';          // legacy: single saved room (migrated)
+  const OWNER_LIST_KEY = 'hanhansa_owner_rooms'; // all rooms this browser owns, most recent first
   const GUEST_KEY = 'hanhansa_guest';
+  const VIEW_KEY = 'hanhansa_view';             // sessionStorage: where this tab was (survives reloads)
+  const MAX_SAVED_ROOMS = 10;
+  const POLL_MS = 30000;
   // Accept both the current 8-digit codes and future 4-digit codes.
   const ROOM_CODE_RE = /^(\d{4}|\d{8})$/;
 
@@ -553,7 +573,8 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
   };
 
   let view = 'home';
-  let room = null, idx = 0;
+  let rooms = [];
+  let room = null, idx = 0, pollTimer = null;
   let guestData = null, guestMemberId = null;
   let hostHasQr = null, collectTab = null, collectData = null, openSlip = null;
 
@@ -709,7 +730,23 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     ['home', 'host', 'guest', 'guestRoom'].forEach(s => $(s).classList.toggle('hidden', s !== id));
     if (id === 'home') updateResume();
     if (id === 'home' || id === 'guest') setAction(null);
+    rememberView();
+    updatePolling();
     window.scrollTo(0, 0);
+  }
+
+  // Remember the current screen for this tab, so a reload (or iOS discarding
+  // the tab in the background) returns to the same room instead of home.
+  function rememberView() {
+    const code = view === 'host' && room ? room.room_code : view === 'guestRoom' && guestData ? guestData.room_code : null;
+    try { sessionStorage.setItem(VIEW_KEY, JSON.stringify({ view, code })); } catch (e) { /* ignore */ }
+  }
+
+  // While the owner is on "collect money" and the page is visible, refresh the status regularly.
+  function updatePolling() {
+    const want = view === 'host' && room && room.published && document.visibilityState === 'visible';
+    if (want && !pollTimer) pollTimer = setInterval(() => loadCollect(), POLL_MS);
+    if (!want && pollTimer) { clearInterval(pollTimer); pollTimer = null; }
   }
 
   // cfg: { hint, back: {label, aria, fn} | null, main: {label, fn, disabled} }
@@ -753,22 +790,97 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     return r;
   }
 
-  function persist() {
-    if (room) try { localStorage.setItem(OWNER_KEY, JSON.stringify(room)); } catch (e) { /* private mode */ }
+  function saveRooms() {
+    try { localStorage.setItem(OWNER_LIST_KEY, JSON.stringify(rooms)); } catch (e) { /* private mode / storage full */ }
   }
 
-  function loadSavedRoom() {
+  function persist() {
+    if (!room) return;
+    room.updated_at = Date.now();
+    rooms = [room, ...rooms.filter(r => r.room_code !== room.room_code)].slice(0, MAX_SAVED_ROOMS);
+    saveRooms();
+  }
+
+  function loadSavedRooms() {
+    let list = [];
     try {
-      const saved = JSON.parse(localStorage.getItem(OWNER_KEY) || 'null');
-      if (saved && saved.room_code && saved.owner_token) return normalizeRoom(saved);
+      const saved = JSON.parse(localStorage.getItem(OWNER_LIST_KEY) || '[]');
+      if (Array.isArray(saved)) list = saved.filter(r => r && r.room_code && r.owner_token).map(normalizeRoom);
+      // Migrate the single room saved by older versions.
+      const legacy = JSON.parse(localStorage.getItem(OWNER_KEY) || 'null');
+      if (legacy && legacy.room_code && legacy.owner_token && !list.some(r => r.room_code === legacy.room_code)) {
+        list.unshift(normalizeRoom(legacy));
+      }
     } catch (e) { /* ignore broken storage */ }
-    return null;
+    return list.slice(0, MAX_SAVED_ROOMS);
   }
 
   function updateResume() {
-    const has = !!(room && room.room_code && room.owner_token);
-    $('resumeHost').classList.toggle('hidden', !has);
-    if (has) $('resumeCode').textContent = room.room_code;
+    const box = $('myRoomList');
+    box.replaceChildren();
+    rooms.forEach(r => {
+      const b = el('button', 'btn alt room-btn');
+      b.type = 'button';
+      b.append(el('span', null, '👑 ห้อง ' + r.room_code + (r.published ? ' · ✅ บันทึกบิลแล้ว' : ' · ✏️ กำลังทำ')));
+      const when = r.updated_at ? new Date(r.updated_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+      b.append(el('small', null, r.members.length + ' คน' + (when ? ' · ' + when : '')));
+      b.onclick = () => openRoom(r);
+      box.append(b);
+    });
+    $('myRooms').classList.toggle('hidden', !rooms.length);
+    let guestCode = null;
+    try { const g = JSON.parse(localStorage.getItem(GUEST_KEY) || 'null'); guestCode = g && g.room_code; } catch (e) { /* ignore */ }
+    const showGuest = !!guestCode && ROOM_CODE_RE.test(guestCode) && !rooms.some(r => r.room_code === guestCode);
+    $('resumeGuest').classList.toggle('hidden', !showGuest);
+    if (showGuest) $('resumeGuestCode').textContent = guestCode;
+  }
+
+  // Switch the owner screen to a saved room.
+  function openRoom(r) {
+    room = r;
+    idx = 0;
+    hostHasQr = null; collectTab = null; collectData = null; openSlip = null;
+    $('v6QrPreview').replaceChildren();
+    $('v6QrStatus').textContent = '';
+    $('statusList').replaceChildren(el('p', 'muted', '⏳ กำลังโหลดสถานะ...'));
+    $('joinLink').textContent = '';
+    $('receiptScanStatus').textContent = '';
+    $('receiptScanReview').classList.add('hidden');
+    $('ownerLinkCard').open = false;
+    hostMessage('');
+    persist();
+    show('host');
+    renderHost();
+    if (room.published) { loadHostQR(); loadCollect(); }
+  }
+
+  // Owner recovery link: the token sits in the #fragment, which browsers never send to a server.
+  function ownerUrl(r) {
+    const url = new URL(window.location.href);
+    url.search = '';
+    url.hash = new URLSearchParams({ owner: r.room_code, key: r.owner_token }).toString();
+    return url.toString();
+  }
+
+  async function restoreOwner(code, token) {
+    const known = rooms.find(r => r.room_code === code);
+    if (known && known.owner_token === token) { openRoom(known); return; }
+    try {
+      const status = await api({ action: 'status', room_code: code });
+      const names = (status.members || []).map(m => String(m.member_name));
+      const published = names.length > 0;
+      // Owner-only call: confirms the key really belongs to this room.
+      if (published) await api({ action: 'owner-slips', room_code: code, owner_token: token });
+      if (known) { known.owner_token = token; openRoom(known); return; }
+      openRoom(normalizeRoom({
+        room_code: code, owner_token: token, members: published ? names : ['เรา', 'คนที่ 2'], items: [],
+        service: true, rate: 10, vat: true, vat_rate: 7, published, step: published ? 5 : 1, restored: true,
+      }));
+      hostMessage(published ? '✅ กู้คืนห้องแล้ว ดูสถานะการจ่ายได้เลย' : '✅ กู้คืนห้องแล้ว (เมนูที่ยังไม่บันทึกอยู่ในเครื่องเดิม)');
+    } catch (e) {
+      show('home');
+      alert('เปิดลิงก์เจ้าของห้องไม่ได้: ' + e.message);
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -1044,8 +1156,9 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
       room.step = 5;
       persist();
       collectTab = null;
-      hostMessage('🎉 บันทึกบิลแล้ว!');
+      hostMessage('🎉 บันทึกบิลแล้ว! อย่าลืมเก็บ 🔐 ลิงก์เจ้าของห้องไว้ (ด้านล่าง)');
       renderHost();
+      updatePolling();
       await loadHostQR();
       await loadCollect(expected);
     } catch (e) {
@@ -1328,6 +1441,15 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
         : (members.length === 1 ? String(members[0].id) : null);
       guestMessage('');
       $('joinMessage').textContent = '';
+      try {   // keep the room in the address bar, so a reload stays in the room
+        const url = new URL(window.location.href);
+        url.search = '?room=' + guestData.room_code;
+        url.hash = '';
+        history.replaceState(null, '', url.toString());
+      } catch (e) { /* ignore */ }
+      if (!rememberedGuest()) {   // remember this room for "back to the last room" on the home screen
+        try { localStorage.setItem(GUEST_KEY, JSON.stringify({ room_code: guestData.room_code, member_id: guestMemberId })); } catch (e) { /* ignore */ }
+      }
       show('guestRoom');
       renderGuest();
       loadGuestQR();
@@ -1456,40 +1578,40 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
   // Event wiring
   // ---------------------------------------------------------------------------
   $('hostRole').onclick = async () => {
-    if (room && room.owner_token &&
-        !window.confirm('มีห้อง ' + room.room_code + ' อยู่แล้ว\nสร้างห้องใหม่ใช่ไหม? (ห้องเดิมจะเปิดจากเครื่องนี้ไม่ได้อีก)')) return;
     const b = $('hostRole');
     b.disabled = true;
     try {
       const r = await api({ action: 'create-room' });
-      room = normalizeRoom({
+      openRoom(normalizeRoom({
         room_code: r.room_code, owner_token: r.owner_token, members: ['เรา', 'คนที่ 2'], items: [],
         service: true, rate: 10, vat: true, vat_rate: 7, published: false, step: 1,
-      });
-      persist();
-      hostHasQr = null; collectTab = null; collectData = null; openSlip = null;
-      $('v6QrPreview').replaceChildren();
-      $('v6QrStatus').textContent = '';
-      $('statusList').replaceChildren();
-      $('joinLink').textContent = '';
-      $('receiptScanStatus').textContent = '';
-      $('receiptScanReview').classList.add('hidden');
-      hostMessage('');
-      show('host');
-      renderHost();
+      }));
     } catch (e) {
       alert(e.message);
     } finally {
       b.disabled = false;
     }
   };
-  $('resumeHost').onclick = () => {
-    show('host');
-    renderHost();
-    if (room.published) { loadHostQR(); loadCollect(); }
+  $('resumeGuest').onclick = () => joinRoom($('resumeGuestCode').textContent);
+  $('copyOwnerLink').onclick = async () => {
+    try { await navigator.clipboard.writeText(ownerUrl(room)); $('copyOwnerLink').textContent = '✅ คัดลอกแล้ว'; }
+    catch (e) { $('copyOwnerLink').textContent = '❌ คัดลอกไม่ได้'; }
+  };
+  $('shareOwnerLink').onclick = async () => {
+    if (!navigator.share) { $('copyOwnerLink').click(); return; }
+    try {
+      await navigator.share({ title: 'ลิงก์เจ้าของห้อง ' + room.room_code + ' (ห้ามส่งต่อ)', url: ownerUrl(room) });
+    } catch (e) { /* user closed share sheet */ }
   };
   $('guestRole').onclick = () => show('guest');
-  document.querySelectorAll('[data-home]').forEach(b => { b.onclick = () => show('home'); });
+  document.querySelectorAll('[data-home]').forEach(b => {
+    b.onclick = () => {
+      if (window.location.search || window.location.hash) {
+        try { history.replaceState(null, '', window.location.pathname); } catch (e) { /* ignore */ }
+      }
+      show('home');
+    };
+  });
 
   document.querySelectorAll('#stepper li').forEach(li => {
     li.querySelector('button').onclick = () => {
@@ -1571,15 +1693,35 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
   // Start-up
   // ---------------------------------------------------------------------------
   window.HanhansaMenu = Object.freeze({ classify: classifyMenu });
-  room = loadSavedRoom();
+  rooms = loadSavedRooms();
+  if (rooms.length) { saveRooms(); try { localStorage.removeItem(OWNER_KEY); } catch (e) { /* ignore */ } }
   updateResume();
 
-  // Opened from a join QR / shared link: go straight to that room.
+  // Coming back to the app: refresh what the user is looking at.
+  document.addEventListener('visibilitychange', () => {
+    updatePolling();
+    if (document.visibilityState !== 'visible') return;
+    if (view === 'host' && room && room.published) loadCollect();
+    if (view === 'guestRoom' && guestData && currentMember()) refreshGuest().catch(() => { /* offline */ });
+  });
+
+  const ownerHash = new URLSearchParams(window.location.hash.slice(1));
   const linkedCode = new URLSearchParams(window.location.search).get('room');
-  if (linkedCode && ROOM_CODE_RE.test(linkedCode)) {
+  let lastView = null;
+  try { lastView = JSON.parse(sessionStorage.getItem(VIEW_KEY) || 'null'); } catch (e) { /* ignore */ }
+
+  if (ownerHash.get('owner') && ownerHash.get('key') && ROOM_CODE_RE.test(ownerHash.get('owner'))) {
+    // Opened from the owner recovery link. Remove the key from the address bar right away.
+    try { history.replaceState(null, '', window.location.pathname); } catch (e) { /* ignore */ }
+    restoreOwner(ownerHash.get('owner'), ownerHash.get('key'));
+  } else if (linkedCode && ROOM_CODE_RE.test(linkedCode)) {
+    // Opened from a join QR / shared link (or a guest reloaded): go straight to that room.
     $('joinCode').value = linkedCode;
     show('guest');
     joinRoom(linkedCode);
+  } else if (lastView && lastView.view === 'host' && rooms.some(r => r.room_code === lastView.code)) {
+    // The owner reloaded or iOS reloaded the tab: continue where they were.
+    openRoom(rooms.find(r => r.room_code === lastView.code));
   }
 })();
     </script>
