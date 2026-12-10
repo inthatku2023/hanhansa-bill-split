@@ -1,11 +1,11 @@
 # 🐸 หารหรรษา (Hanhansa)
 
-**กินด้วยกัน หารกันง่ายนิดเดียว.** A mobile-first web app for splitting restaurant bills with friends. No sign-up and no app install.
+กินด้วยกัน หารกันง่าย ๆ — a small web app for splitting restaurant bills with friends, made for phones. No sign-up, nothing to install.
 
 [![Deploy](https://github.com/inthatku2023/hanhansa-bill-split/actions/workflows/deploy.yml/badge.svg)](https://github.com/inthatku2023/hanhansa-bill-split/actions/workflows/deploy.yml)
 &nbsp;**Live:** https://inthatku2023.github.io/hanhansa-bill-split/
 
-![Hanhansa screens: menu with Service/VAT, Food Quest, invite QR, guest payment](docs/images/screens.png)
+![Screens: menu with Service/VAT, Food Quest, room QR, guest payment](docs/images/screens.png)
 
 ---
 
@@ -24,23 +24,23 @@
 
 ## Features
 
-**Bill owner 👑**
-- **Step-by-step flow:** People → Menu → Who ate → Summary → Collect money. Each screen shows one primary action in a sticky bottom bar.
-- **Receipt scanning:** take a photo and the server-side OCR extracts items, prices, service charge, VAT and totals. The owner reviews everything before it is used.
-- **Food & drink grouping:** native emoji icons from Thai/English keywords (🍱 food first, then 🧋 drinks).
-- **Food Quest:** assign eaters one dish at a time, with a progress bar and an "everyone" shortcut. Zero-price items are skipped.
-- **Optional Service charge (10%) and VAT (7%)**, both on by default, with a live bill total.
-- **Collect money:** upload a payment QR (PromptPay or bank), share a **join QR or link**, review slips inline and confirm each payment.
+**For the person who paid**
+- Five short steps: people, menu, who ate what, summary, collect money. The next action always sits in a bar at the bottom of the screen.
+- Scan the receipt with the camera. Items, prices, service charge and VAT are read on the server, and you check them before they are added.
+- Menu items get an emoji from Thai or English keywords and are grouped into food and drinks.
+- Food Quest: go through the dishes one at a time and tap who ate each one. There is an "everyone" chip, and free items are skipped.
+- Service charge (10%) and VAT (7%) are on by default and can be turned off or changed.
+- Upload your PromptPay or bank QR, let friends scan the room QR, then check each slip and confirm the payment.
 
-**Participant 💸**
-- Scan the join QR, tap your own name, see the amount you owe and the owner's payment QR.
-- Attach a transfer slip from the bottom bar (sent automatically) and follow the status: `pending → submitted → confirmed / rejected`.
+**For everyone else**
+- Scan the room QR, tap your name, and see what you owe next to the payment QR.
+- Attach the transfer slip from the bottom bar and follow the status: pending, submitted, confirmed or rejected.
 
-**General**
-- Thai UI optimised for iPhone Safari: large tap targets, safe-area aware, honours reduced motion.
-- Images are resized to compact JPEG in the browser (HEIC supported) before upload.
-- **Never lose a room:** after a reload (or when iOS reloads the tab) the app returns to the same room and step. Home lists up to 10 **"my rooms"**, and a private **owner recovery link** restores owner access in another browser or on another device.
-- The status refreshes automatically when you come back to the app, and every 30 s while the owner is on the collect-money screen.
+**Details**
+- Thai UI built for iPhone Safari: large tap targets, safe-area insets, reduced-motion support.
+- Photos (HEIC included) are shrunk to JPEG in the browser before upload.
+- Reloading, or iOS discarding the tab, brings you back to the same room and step. The home screen lists your last 10 rooms, and a private owner link opens a room in another browser or device.
+- Payment status refreshes when you return to the app, and every 30 seconds on the collect-money screen.
 
 ## How it works
 
@@ -150,17 +150,17 @@ npm run test:4digit    # same flow with 4-digit room codes
 E2E_SHOTS=shots npm test   # also save screenshots
 ```
 
-The end-to-end test runs two iPhone-sized browsers against the mock backend. It covers emoji/group classification (45 menu names), Service/VAT totals, Food Quest, publishing, payment QR upload, decoding the join QR, slip submission, owner confirmation and reload recovery.
+The end-to-end test drives two iPhone-sized browsers (owner and guest) against the mock backend: menu classification (45 names), Service/VAT totals, Food Quest, saving the bill, payment QR upload, decoding the room QR, slip upload, confirmation and reload recovery.
 
-> These tests use the **mock** backend. Check behaviour against the real Supabase project separately after each deployment.
+The tests do not touch the real Supabase project, so check the live site after each backend deployment.
 
 ## Security & privacy
 
-- No user accounts. The bill owner holds an `owner_token` in the browser's local storage, which authorises owner-only actions.
-- The owner recovery link carries the token in the URL **fragment** (`#owner=…&key=…`). Browsers never send the fragment to a server, and the app removes it from the address bar after opening. The key is checked with an owner-only call before it replaces a saved one. Anyone holding this link can act as the owner, so the UI tells the owner not to share it.
-- Payment QRs and slips are stored in a **private** bucket and served via short-lived signed URLs. Expired links are fetched again automatically.
-- Only the publishable key is sent to the browser. LLM gateway keys and the service-role key stay in Edge Function secrets.
-- **A slip is not proof of payment.** The owner must check the actual bank transaction before confirming, and the UI says so at the point of confirmation.
+- There are no accounts. The owner's browser keeps an `owner_token` in local storage, and owner-only actions require it.
+- The owner link puts the token in the URL fragment (`#owner=…&key=…`), which browsers do not send to servers. The app strips it from the address bar and checks it with an owner-only call before replacing a saved token. Anyone with the link can act as the owner, so the app warns against sharing it.
+- Payment QRs and slips live in a private bucket and are shown through short-lived signed URLs, refreshed when they expire.
+- The browser only gets the publishable key. The OCR gateway key and the service-role key stay in Edge Function secrets.
+- A slip does not prove the money arrived. The confirm button asks the owner to check their bank app first.
 
 ## Roadmap
 

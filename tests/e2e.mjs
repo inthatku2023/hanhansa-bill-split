@@ -99,7 +99,7 @@ try {
     await owner.fill('#foodPrice', p);
     await owner.press('#foodPrice', 'Enter');
   }
-  const groups = await owner.$$eval('#foodList .v6-group', els => els.map(e => e.textContent));
+  const groups = await owner.$$eval('#foodList .menu-group', els => els.map(e => e.textContent));
   assert.deepEqual(groups, ['🍱 อาหาร (3)', '🧋 เครื่องดื่ม (2)']);
   // 433 food; svc 10% + VAT 7% = 509.641
   assert.equal(await owner.textContent('#grandTotal'), '฿509.64');
@@ -116,7 +116,7 @@ try {
 
   // ---- 4. Step 3: Food Quest, one dish per screen ----
   assert.equal(await nowStep(owner), '3');
-  assert.match(await owner.textContent('#questStep'), /^🍱 อาหาร · จานที่ 1 \/ 4$/);
+  assert.match(await owner.textContent('#questStep'), /^🍱 อาหาร · 1\/4$/);
   assert.ok(await main(owner).isDisabled(), 'must pick eaters first');
   const assign = { 'ข้าวกะเพราไข่ดาว': ['เรา'], 'ราเมงหมูชาชู': ['มิน'], 'เฟรนช์ฟรายส์': ['ทุกคน'], 'ชาไทยเย็น': ['เรา', 'มิน'] };
   for (let i = 0; i < 4; i++) {
@@ -152,7 +152,7 @@ try {
   }, src);
   const qrSrc = await owner.getAttribute('#joinQrImage', 'src');
   const qrPng = Buffer.from(qrSrc.split(',')[1], 'base64');
-  await owner.setInputFiles('#v6QrFile', { name: 'promptpay.png', mimeType: 'image/png', buffer: qrPng });
+  await owner.setInputFiles('#payQrFile', { name: 'promptpay.png', mimeType: 'image/png', buffer: qrPng });
   await owner.waitForSelector('.tabs button.on[data-tab="invite"]');
   await owner.waitForSelector('#joinQrCard:not(.hidden)');
   const decoded = await decode(qrSrc);
@@ -166,15 +166,15 @@ try {
   assert.equal(await guest.textContent('#guestCode'), code);
   await shot(guest, '06-guest-pick-name');
   await guest.click('#nameChips button:has-text("มิน")');
-  await guest.waitForFunction(() => document.querySelector('#v6GuestQR img')?.naturalWidth > 0);
+  await guest.waitForFunction(() => document.querySelector('#guestQr img')?.naturalWidth > 0);
   assert.match(await guest.textContent('#due'), /มิน ต้องจ่าย/);
   assert.match(await main(guest).textContent(), /แนบสลิป/);
   assert.ok(await inViewport(guest, '#actionMain'));
   await shot(guest, '07-guest-pay');
   const [chooser] = await Promise.all([guest.waitForEvent('filechooser'), main(guest).click()]);
   await chooser.setFiles({ name: 'slip.png', mimeType: 'image/png', buffer: qrPng });
-  await guest.waitForFunction(() => document.querySelector('#guestMessage').textContent.startsWith('✅'));
-  assert.match(await guest.textContent('#due'), /ส่งสลิปแล้ว รอตรวจ/);
+  await guest.waitForFunction(() => document.querySelector('#guestMessage').textContent.includes('ส่งสลิปแล้ว'));
+  assert.match(await guest.textContent('#due'), /รอตรวจสลิป/);
   assert.match(await main(guest).textContent(), /ส่งสลิปใหม่/);
   log('guest: scan → tap name → one tap to attach slip (auto-sent)');
 
@@ -188,7 +188,7 @@ try {
   await shot(owner, '08-step5-status');
   await owner.click('#statusList button:has-text("ยืนยัน")');
   await owner.waitForSelector('#statusList .pill.confirmed');
-  assert.match(await hint(owner), /จ่ายแล้ว 1 \/ 3 คน/);
+  assert.match(await hint(owner), /จ่ายแล้ว 1 จาก 3 คน/);
   log('owner: inline slip review + confirm; hint shows paid 1/3');
 
   // ---- 9. Guest sees confirmed; remembered after reload ----
@@ -221,7 +221,7 @@ try {
   const d2 = await device2.newPage();
   await d2.goto(ownerLink);
   await d2.waitForSelector('#statusList, #host:not(.hidden)');
-  await d2.waitForFunction(() => document.querySelector('#hostMessage').textContent.includes('กู้คืนห้องแล้ว'));
+  await d2.waitForFunction(() => document.querySelector('#hostMessage').textContent.includes('เปิดห้องนี้ต่อได้แล้ว'));
   assert.equal(new URL(d2.url()).hash, '', 'key removed from the address bar');
   await d2.click('.tabs button[data-tab="status"]');
   await d2.waitForSelector('#statusList .pill.confirmed');
@@ -265,7 +265,7 @@ try {
   await owner.setInputFiles('#receiptImage', { name: 'receipt.png', mimeType: 'image/png', buffer: qrPng });
   await owner.waitForSelector('#receiptScanReview:not(.hidden)');
   await owner.click('#receiptApply');
-  assert.deepEqual(await owner.$$eval('#foodList .v6-group', e => e.map(x => x.textContent)), ['🍱 อาหาร (2)', '🧋 เครื่องดื่ม (1)']);
+  assert.deepEqual(await owner.$$eval('#foodList .menu-group', e => e.map(x => x.textContent)), ['🍱 อาหาร (2)', '🧋 เครื่องดื่ม (1)']);
   await owner.click('[data-home]');
   assert.equal(await owner.$$eval('#myRoomList button', b => b.length), 2, 'old room still listed');
   log('second room keeps the first; OCR starts right after choosing a photo');

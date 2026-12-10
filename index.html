@@ -4,407 +4,187 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-    <title>หารหรรษา 🐸</title>
+    <meta name="format-detection" content="telephone=no">
+    <meta name="theme-color" content="#58cc71">
+    <meta name="description" content="หารค่าอาหารกับเพื่อนง่าย ๆ สร้างห้อง ใส่เมนู แล้วส่ง QR ให้เพื่อนสแกนจ่าย">
+    <meta name="apple-mobile-web-app-title" content="หารหรรษา">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="หารหรรษา">
+    <meta property="og:description" content="หารค่าอาหารกับเพื่อนง่าย ๆ เข้าห้องแล้วดูยอดของตัวเองได้เลย">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🐸%3C/text%3E%3C/svg%3E">
+    <title>หารหรรษา</title>
     <style>
-        * {
-            box-sizing: border-box
-        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #eff9ee; color: #274031; font: 18px/1.5 system-ui, -apple-system, sans-serif; }
+        .app { max-width: 480px; min-height: 100dvh; margin: auto; padding: 18px 16px 170px; background: #f7fcf5; }
+        h1 { font-size: 29px; }
+        h2 { font-size: 22px; }
+        h3 { font-size: 19px; }
+        img { max-width: 100%; max-height: 200px; border-radius: 10px; }
+        input[type=number] { max-width: 100px; }
+        input[type=checkbox] { width: 24px; height: 24px; margin-right: 6px; vertical-align: middle; accent-color: #58cc71; }
+        button:focus-visible, input:focus-visible, label:focus-visible { outline: 3px solid #f8cf57; }
 
-        body {
-            margin: 0;
-            background: #eff9ee;
-            color: #274031;
-            font: 16px system-ui, -apple-system, sans-serif
-        }
+        .hidden { display: none; }
+        .visually-hidden { position: absolute !important; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+        .center { text-align: center; }
+        .muted, .message, .warning { font-size: 14px; line-height: 1.55; }
+        .muted { color: #778d7d; }
+        .message { color: #317c45; white-space: pre-wrap; }
+        .warning { color: #ad6d0e; }
+        .notice { padding: 10px 12px; border: 2px solid #f3d58a; border-radius: 14px; background: #fff8e6; color: #8a5a00; font-size: 14px; }
 
-        .app {
-            max-width: 440px;
-            margin: auto;
-            min-height: 100dvh;
-            background: #f7fcf5;
-            padding: 18px 16px 60px
-        }
+        .hero { padding: 22px; border-radius: 24px; background: #58cc71; color: #fff; box-shadow: 0 5px #31a34d; }
+        .hero h1 { margin: 0 0 8px; }
+        .hero p { margin: 0; }
+        .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
+        .role { display: flex; flex-direction: column; align-items: center; min-height: 175px; padding: 15px 8px; border: 2px solid #dbe8d8; border-bottom-width: 5px; border-radius: 23px; background: #fff; color: #274031; font: inherit; }
+        .role span { font-size: 58px; line-height: 1.3; }
+        .role p { margin: 6px 0 0; }
+        .role b { font-size: 18px; }
+        .my-rooms { margin-top: 18px; }
+        .my-rooms h3 { margin: 0 0 6px; }
+        .room-btn { display: block; width: 100%; margin-top: 8px; text-align: left; }
+        .room-btn small { display: block; color: #5d7363; font-size: 14px; font-weight: 600; }
 
-        h1 {
-            font-size: 26px
-        }
+        .card { margin: 16px 0; padding: 16px; border: 2px solid #e0ecdd; border-bottom-width: 4px; border-radius: 20px; background: #fff; }
+        .btn { min-height: 48px; padding: 13px; border: 0; border-bottom: 4px solid #2fa64e; border-radius: 13px; background: #58cc71; color: #fff; font: inherit; font-size: 17px; font-weight: 850; cursor: pointer; }
+        .btn:disabled { opacity: .5; }
+        .btn.alt { border: 2px solid #a9e5b5; background: #e6f9e9; color: #268d45; }
+        .btn.danger { border: 2px solid #e77a7a; border-bottom: 4px solid #c74444; background: #fff1f1; color: #bc2929; }
+        .btn:active:not(:disabled) { transform: translateY(2px); }
+        .wide { width: 100%; margin-top: 12px; }
+        .back { padding: 8px 0; border: 0; background: transparent; color: #538060; font: inherit; font-weight: 800; }
+        .input { width: 100%; min-width: 0; padding: 10px; border: 2px solid #dbe8da; border-radius: 12px; font: inherit; font-size: 17px; }
+        .code { color: #268f45; font-size: 34px; font-weight: 950; letter-spacing: 5px; text-align: center; }
+        .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 10px 0; }
+        .row > * { min-width: 0; }
+        .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .total { padding: 16px; border-radius: 18px; background: #274131; color: #fff; }
 
-        h2 {
-            font-size: 19px
-        }
+        .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .code-chip { padding: 6px 14px; border: 2px solid #a9e5b5; border-radius: 99px; background: #e6f9e9; color: #268d45; font: inherit; font-size: 16px; font-weight: 850; }
+        .stepper { display: flex; gap: 5px; margin: 6px 0 14px; padding: 0; list-style: none; }
+        .stepper li { flex: 1; }
+        .stepper button { width: 100%; padding: 6px 0 5px; border: 0; border-radius: 14px; background: #eef3ec; color: #9aab9e; font: inherit; font-size: 20px; line-height: 1.2; }
+        .stepper button span { display: block; font-size: 12px; font-weight: 800; }
+        .stepper .done button { background: #dcfce4; color: #1f8a43; }
+        .stepper .now button { background: #58cc71; color: #fff; box-shadow: 0 3px #31a34d; }
+        .step-title { margin: 2px 0; font-size: 25px; }
+        .step-sub { margin: 0 0 12px; color: #5d7363; font-size: 15px; }
 
-        h3 {
-            font-size: 16px
-        }
+        .actionbar { position: fixed; right: 0; bottom: 0; left: 0; z-index: 10; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 2px solid #e0ecdd; background: rgba(247, 252, 245, .97); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+        .actionbar .inner { max-width: 448px; margin: auto; }
+        .actionbar .hint { margin: 0 0 8px; color: #5d7363; font-size: 14px; text-align: center; }
+        .actionbar .buttons { display: flex; gap: 10px; }
+        .actionbar .btn { min-height: 54px; margin: 0; font-size: 18px; }
+        #actionMain { flex: 1; }
+        #actionBack { flex: 0 0 auto; min-width: 64px; }
 
-        .hero {
-            background: #58cc71;
-            color: white;
-            border-radius: 24px;
-            padding: 22px;
-            box-shadow: 0 5px #31a34d
-        }
+        .member-row { display: flex; gap: 8px; margin: 8px 0; }
+        .member-row .btn { min-width: 52px; margin: 0; }
+        .big-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .big-choice .btn { display: flex; align-items: center; justify-content: center; margin: 0; text-align: center; }
+        .menu-group { padding: 14px 0 6px; border-bottom: 2px solid #b9e7bf; color: #267e46; font-size: 19px; font-weight: 900; }
+        .menuitem { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #e5eee3; font-size: 17px; }
+        .menuitem .btn { flex-shrink: 0; min-height: 40px; padding: 8px 14px; }
+        .menuitem small { display: block; color: #778d7d; font-size: 14px; }
+        .menuitem small.need { color: #ad6d0e; font-weight: 700; }
+        .charges { margin-top: 14px; padding: 4px 12px 10px; border: 2px solid #dff0dc; border-radius: 16px; background: #f4fbf3; }
+        .charges .row { margin: 8px 0; }
+        .charges input[type=number] { width: 84px; }
+        .grand { display: flex; justify-content: space-between; margin-top: 4px; padding-top: 10px; border-top: 2px dashed #cfe3d0; font-size: 19px; font-weight: 900; }
 
-        .hero p {
-            margin-bottom: 0
-        }
+        .progress { height: 9px; margin: 15px 0; overflow: hidden; border-radius: 10px; background: #e4eae0; }
+        .progress div { height: 100%; background: #58cc71; transition: width .2s; }
+        .art { padding: 22px; border-radius: 25px; background: #fff4da; font-size: 105px; text-align: center; animation: bob 2.5s ease-in-out infinite; }
+        .chip { min-height: 44px; margin: 4px 4px 4px 0; padding: 8px 14px; border: 2px solid #dbe8da; border-radius: 30px; background: #fff; color: #748478; font: inherit; font-size: 16px; }
+        .chip.on { border-color: #58cc71; background: #e3ffe8; color: #218943; animation: pop .18s ease-out; }
+        .person-items { margin: -6px 0 6px; color: #778d7d; font-size: 14px; }
 
-        .roles {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin-top: 22px
-        }
+        .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 4px; padding: 5px; border-radius: 16px; background: #eef3ec; }
+        .tabs button { padding: 10px 2px; border: 0; border-radius: 12px; background: transparent; color: #5d7363; font: inherit; font-size: 15px; font-weight: 800; }
+        .tabs button.on { background: #fff; color: #1f8a43; box-shadow: 0 2px #dbe8d8; }
+        .badge { display: inline-block; min-width: 20px; margin-left: 3px; padding: 0 6px; border-radius: 99px; background: #ff6b6b; color: #fff; font-size: 12px; line-height: 20px; }
+        .qr-image { padding: 10px 0; text-align: center; overflow-wrap: anywhere; }
+        .qr-image img { width: auto; max-width: 220px; max-height: 240px; border-radius: 15px; object-fit: contain; }
+        .join-qr { text-align: center; }
+        .join-qr img { display: block; width: 230px; height: 230px; max-height: none; margin: 8px auto; border: 6px solid #fff; border-radius: 18px; box-shadow: 0 0 0 3px #58cc71; image-rendering: pixelated; }
+        .join-link { color: #778d7d; font-size: 13px; overflow-wrap: anywhere; }
+        .pill { display: inline-block; padding: 3px 11px; border-radius: 99px; background: #eef3ec; color: #5d7363; font-size: 14px; font-weight: 800; white-space: nowrap; }
+        .pill.submitted { background: #fff3cf; color: #8a5d00; }
+        .pill.confirmed { background: #dcfce4; color: #1f8a43; }
+        .pill.rejected { background: #ffe6e6; color: #bc2929; }
+        .status-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #e5eee3; }
+        .slip-box { width: 100%; margin-top: 4px; padding: 12px; border: 1px solid #cfe3d0; border-radius: 14px; }
+        .slip-box a { display: block; }
+        .slip-box img { max-height: 340px; }
+        .owner-link summary { font-weight: 850; cursor: pointer; }
+        .owner-link .two { margin-top: 10px; }
 
-        .role {
-            min-height: 175px;
-            background: white;
-            border: 2px solid #dbe8d8;
-            border-bottom-width: 5px;
-            border-radius: 23px;
-            padding: 15px 8px;
-            color: #274031
-        }
+        .due-amount { margin: 4px 0 8px; font-size: 34px; font-weight: 950; }
+        .link-btn { padding: 6px 0 0; border: 0; background: none; color: #bdf5c8; font: inherit; font-size: 15px; text-decoration: underline; }
+        .name-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .name-grid .btn { min-height: 66px; margin: 0; }
+        .name-grid small { display: block; font-size: 13px; }
+        .guide { margin: 10px 0 0; padding-left: 24px; color: #3f5a47; font-size: 15px; text-align: left; }
+        .guide li { margin: 3px 0; }
 
-        .role span {
-            display: block;
-            font-size: 58px
-        }
-
-        .role b {
-            font-size: 16px
-        }
-
-        .card {
-            background: white;
-            border: 2px solid #e0ecdd;
-            border-bottom-width: 4px;
-            border-radius: 20px;
-            padding: 16px;
-            margin: 16px 0
-        }
-
-        .btn {
-            background: #58cc71;
-            color: white;
-            border: 0;
-            border-bottom: 4px solid #2fa64e;
-            border-radius: 13px;
-            padding: 13px;
-            font-weight: 850;
-            cursor: pointer
-        }
-
-        .btn:disabled {
-            opacity: .5
-        }
-
-        .wide {
-            width: 100%;
-            margin-top: 12px
-        }
-
-        .alt {
-            background: #e6f9e9;
-            color: #268d45;
-            border: 2px solid #a9e5b5
-        }
-
-        .back {
-            border: 0;
-            background: transparent;
-            color: #538060;
-            padding: 8px 0;
-            font-weight: 800
-        }
-
-        .input {
-            border: 2px solid #dbe8da;
-            border-radius: 12px;
-            padding: 10px;
-            width: 100%;
-            min-width: 0;
-            font: inherit
-        }
-
-        .row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 8px;
-            margin: 10px 0
-        }
-
-        .row>* {
-            min-width: 0
-        }
-
-        .names {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px
-        }
-
-        .menuitem {
-            padding: 10px 0;
-            border-bottom: 1px solid #e5eee3
-        }
-
-        .chip {
-            background: white;
-            border: 2px solid #dbe8da;
-            color: #748478;
-            border-radius: 30px;
-            padding: 8px;
-            margin: 4px 4px 4px 0
-        }
-
-        .chip.on {
-            background: #e3ffe8;
-            border-color: #58cc71;
-            color: #218943
-        }
-
-        .art {
-            font-size: 95px;
-            background: #fff4da;
-            border-radius: 25px;
-            padding: 22px;
-            text-align: center;
-            animation: bob 2.5s ease-in-out infinite
-        }
-
-        .center {
-            text-align: center
-        }
-
-        .muted {
-            font-size: 12px;
-            color: #778d7d
-        }
-
-        .total {
-            background: #274131;
-            color: white;
-            padding: 16px;
-            border-radius: 18px
-        }
-
-        .total .row {
-            border-bottom: 1px solid #52715b;
-            padding: 6px 0
-        }
-
-        .hidden {
-            display: none
-        }
-
-        .message {
-            font-size: 13px;
-            color: #317c45;
-            white-space: pre-wrap
-        }
-
-        .warning {
-            color: #ad6d0e
-        }
-
-        .code {
-            font-size: 34px;
-            font-weight: 950;
-            letter-spacing: 5px;
-            text-align: center;
-            color: #268f45
-        }
-
-        .progress {
-            height: 9px;
-            border-radius: 10px;
-            background: #e4eae0;
-            overflow: hidden;
-            margin: 15px 0
-        }
-
-        .progress div {
-            background: #58cc71;
-            height: 100%;
-            transition: width .2s
-        }
-
-        input[type=number] {
-            max-width: 100px
-        }
-
-        img {
-            max-width: 100%;
-            max-height: 200px;
-            border-radius: 10px
-        }
-
-        button:focus-visible,
-        input:focus-visible,
-        select:focus-visible {
-            outline: 3px solid #f8cf57
-        }
-
-        @keyframes bob {
-            50% {
-                transform: translateY(-7px)
-            }
-        }
-
-        @media(prefers-reduced-motion:reduce) {
-            .art {
-                animation: none
-            }
-        }
-    
-/* HANHANSA_UX_V5: mobile readability and destructive action */
-body { font-size: 18px; line-height: 1.5; }
-.app { max-width: 480px; }
-h1 { font-size: 29px; } h2 { font-size: 22px; } h3 { font-size: 19px; }
-.muted, .message, .warning { font-size: 14px; line-height: 1.55; }
-.btn { font-size: 17px; min-height: 48px; }
-.input, select, input { font-size: 17px; }
-.role b { font-size: 18px; }
-.chip { font-size: 16px; min-height: 44px; }
-.menuitem { font-size: 17px; }
-.art { font-size: 105px; }
-.btn.danger { background: #fff1f1; border: 2px solid #e77a7a; border-bottom: 4px solid #c74444; color: #bc2929; }
-.btn.danger:active { transform: translateY(2px); }
-.hanhansa-vat-card { background: #f8fff8; }
-
-/* HANHANSA_V6 */
-.v6-group { font-weight: 900; font-size: 19px; padding: 14px 0 6px; color: #267e46; border-bottom: 2px solid #b9e7bf; }
-.v6-tag { display: inline-block; border-radius: 99px; padding: 4px 10px; background: #e5f9e8; color: #267e46; font-size: 14px; font-weight: 800; }
-.v6-image { text-align: center; padding: 10px 0; overflow-wrap: anywhere; }
-.v6-image img { width: auto; max-width: 220px; max-height: 240px; object-fit: contain; border-radius: 15px; }
-.v6-slip { border: 1px solid #cfe3d0; border-radius: 14px; padding: 12px; margin-top: 12px; }
-.v6-slip .btn { margin-top: 8px; }
-
-/* HANHANSA_V6_1: status pills, join QR, polish */
-input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertical-align: middle; margin-right: 6px; }
-.pill { display: inline-block; border-radius: 99px; padding: 3px 11px; font-size: 14px; font-weight: 800; background: #eef3ec; color: #5d7363; white-space: nowrap; }
-.pill.submitted { background: #fff3cf; color: #8a5d00; }
-.pill.confirmed { background: #dcfce4; color: #1f8a43; }
-.pill.rejected { background: #ffe6e6; color: #bc2929; }
-.status-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #e5eee3; flex-wrap: wrap; }
-.menuitem { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.menuitem .btn { padding: 8px 14px; min-height: 40px; flex-shrink: 0; }
-.menuitem small { display: block; color: #778d7d; font-size: 14px; }
-.menuitem small.need { color: #ad6d0e; font-weight: 700; }
-.notice { background: #fff8e6; border: 2px solid #f3d58a; border-radius: 14px; padding: 10px 12px; color: #8a5a00; }
-.due-amount { font-size: 34px; font-weight: 950; margin: 4px 0 8px; }
-.join-qr { text-align: center; }
-.join-qr img { width: 230px; height: 230px; max-height: none; image-rendering: pixelated; border: 6px solid #fff; border-radius: 18px; box-shadow: 0 0 0 3px #58cc71; margin: 8px auto; display: block; }
-.join-link { font-size: 13px; color: #778d7d; overflow-wrap: anywhere; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.two .btn { margin-top: 0; }
-.v6-slip a { display: block; }
-.v6-slip img { max-height: 340px; margin-top: 10px; }
-.chip.on { animation: pop .18s ease-out; }
-@keyframes pop { 50% { transform: scale(1.08); } }
-@media (prefers-reduced-motion: reduce) { .chip.on { animation: none; } }
-
-/* HANHANSA_V7: one step per screen + sticky action bar */
-.app { padding-bottom: 170px; }
-.topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.code-chip { border: 2px solid #a9e5b5; background: #e6f9e9; color: #268d45; border-radius: 99px; padding: 6px 14px; font: inherit; font-size: 16px; font-weight: 850; }
-.stepper { display: flex; list-style: none; padding: 0; margin: 6px 0 14px; gap: 5px; }
-.stepper li { flex: 1; }
-.stepper button { width: 100%; border: 0; border-radius: 14px; padding: 6px 0 5px; font: inherit; font-size: 20px; line-height: 1.2; color: #9aab9e; background: #eef3ec; }
-.stepper button span { display: block; font-size: 12px; font-weight: 800; }
-.stepper .done button { background: #dcfce4; color: #1f8a43; }
-.stepper .now button { background: #58cc71; color: #fff; box-shadow: 0 3px #31a34d; }
-.step-title { font-size: 25px; margin: 2px 0 2px; }
-.step-sub { margin: 0 0 12px; color: #5d7363; font-size: 15px; }
-.actionbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: rgba(247, 252, 245, .97); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-top: 2px solid #e0ecdd; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
-.actionbar .inner { max-width: 448px; margin: auto; }
-.actionbar .hint { margin: 0 0 8px; font-size: 14px; color: #5d7363; text-align: center; }
-.actionbar .buttons { display: flex; gap: 10px; }
-.actionbar .btn { margin: 0; min-height: 54px; font-size: 18px; }
-#actionMain { flex: 1; }
-#actionBack { flex: 0 0 auto; min-width: 64px; }
-.visually-hidden { position: absolute !important; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
-.member-row { display: flex; gap: 8px; margin: 8px 0; }
-.member-row .btn { margin: 0; min-width: 52px; }
-.big-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.big-choice .btn { margin: 0; display: flex; align-items: center; justify-content: center; text-align: center; }
-.charges { background: #f4fbf3; border: 2px solid #dff0dc; border-radius: 16px; padding: 4px 12px 10px; margin-top: 14px; }
-.charges .row { margin: 8px 0; }
-.charges input[type=number] { width: 84px; }
-.grand { display: flex; justify-content: space-between; font-weight: 900; font-size: 19px; border-top: 2px dashed #cfe3d0; padding-top: 10px; margin-top: 4px; }
-.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #eef3ec; padding: 5px; border-radius: 16px; margin-bottom: 4px; }
-.tabs button { border: 0; background: transparent; border-radius: 12px; padding: 10px 2px; font: inherit; font-size: 15px; font-weight: 800; color: #5d7363; }
-.tabs button.on { background: #fff; color: #1f8a43; box-shadow: 0 2px #dbe8d8; }
-.badge { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 99px; background: #ff6b6b; color: #fff; font-size: 12px; line-height: 20px; margin-left: 3px; }
-.name-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.name-grid .btn { margin: 0; min-height: 66px; }
-.guide { padding-left: 24px; margin: 10px 0 0; color: #3f5a47; font-size: 15px; text-align: left; }
-.guide li { margin: 3px 0; }
-.link-btn { border: 0; background: none; color: #bdf5c8; font: inherit; font-size: 15px; text-decoration: underline; padding: 6px 0 0; }
-.person-items { font-size: 14px; color: #778d7d; margin: -6px 0 6px; }
-.slip-panel { width: 100%; }
-.my-rooms { margin-top: 18px; }
-.my-rooms h3 { margin: 0 0 6px; }
-.room-btn { display: block; width: 100%; text-align: left; margin-top: 8px; }
-.room-btn small { display: block; font-weight: 600; color: #5d7363; font-size: 14px; }
-.owner-link summary { font-weight: 850; cursor: pointer; }
-.owner-link .two { margin-top: 10px; }
-</style>
+        @keyframes bob { 50% { transform: translateY(-7px); } }
+        @keyframes pop { 50% { transform: scale(1.08); } }
+        @media (prefers-reduced-motion: reduce) { .art, .chip.on { animation: none; } }
+    </style>
 </head>
 
 <body>
     <main class="app">
-        <header>
-            <h1>🐸 หารหรรษา</h1>
-        </header>
-
-        <!-- ================= HOME ================= -->
         <section id="home">
             <div class="hero">
-                <h1>กินด้วยกัน 🍜<br>หารกันง่ายนิดเดียว</h1>
-                <p>สร้างห้อง เลือกอาหาร แชร์ยอด!</p>
+                <h1>🐸 หารหรรษา</h1>
+                <p>ใส่เมนู เลือกว่าใครกินอะไร แล้วส่ง QR ให้เพื่อนสแกนจ่าย</p>
             </div>
-            <div class="roles"><button id="hostRole" class="role"><span>👑</span><b>ผู้เปิดบิล</b>
-                    <p class="muted">สร้างห้องและติดตามยอด</p>
-                </button><button id="guestRole" class="role"><span>💸</span><b>ผู้จ่ายเงิน</b>
+            <div class="roles">
+                <button id="hostRole" class="role"><span>👑</span><b>เปิดบิล</b>
+                    <p class="muted">สร้างห้องและเก็บเงิน</p>
+                </button>
+                <button id="guestRole" class="role"><span>💸</span><b>จ่ายเงิน</b>
                     <p class="muted">สแกน QR หรือใส่รหัสห้อง</p>
-                </button></div>
-            <button id="resumeGuest" type="button" class="btn alt wide hidden">💸 กลับไปห้องที่เข้าล่าสุด <span id="resumeGuestCode"></span></button>
+                </button>
+            </div>
+            <button id="resumeGuest" type="button" class="btn alt wide hidden">กลับเข้าห้อง <span id="resumeGuestCode"></span></button>
             <div id="myRooms" class="my-rooms hidden">
-                <h3>👑 ห้องของฉัน</h3>
+                <h3>ห้องที่เราเปิด</h3>
                 <div id="myRoomList"></div>
             </div>
         </section>
 
-        <!-- ================= OWNER ================= -->
         <section id="host" class="hidden">
-            <div class="topbar"><button class="back" data-home>← หน้าหลัก</button><button id="copy" type="button" class="code-chip">ห้อง <span id="code"></span> 📋</button></div>
+            <div class="topbar">
+                <button class="back" data-home>← หน้าหลัก</button>
+                <button id="copy" type="button" class="code-chip" aria-label="คัดลอกรหัสห้อง">ห้อง <span id="code"></span> 📋</button>
+            </div>
             <ol class="stepper" id="stepper">
                 <li data-step="1"><button type="button">👥<span>คน</span></button></li>
                 <li data-step="2"><button type="button">🍱<span>เมนู</span></button></li>
                 <li data-step="3"><button type="button">🎮<span>ใครกิน</span></button></li>
-                <li data-step="4"><button type="button">💚<span>สรุป</span></button></li>
+                <li data-step="4"><button type="button">🧾<span>สรุป</span></button></li>
                 <li data-step="5"><button type="button">💰<span>เก็บเงิน</span></button></li>
             </ol>
 
-            <!-- Step 1: people -->
             <div class="step" data-step="1">
-                <h2 class="step-title">ใครมากินด้วยบ้าง? 👥</h2>
-                <p class="step-sub">แตะชื่อเพื่อแก้ได้เลย (<b id="count"></b> คน)</p>
+                <h2 class="step-title">ใครมากินบ้าง</h2>
+                <p class="step-sub">แตะชื่อเพื่อแก้ · ทั้งหมด <b id="count"></b> คน</p>
                 <div class="card">
                     <div id="names"></div>
-                    <button id="plus" type="button" class="btn alt wide">＋ เพิ่มเพื่อน</button>
+                    <button id="plus" type="button" class="btn alt wide">+ เพิ่มคน</button>
                 </div>
             </div>
 
-            <!-- Step 2: menu + service/VAT -->
             <div class="step hidden" data-step="2">
-                <h2 class="step-title">กินอะไรกันบ้าง? 🍱</h2>
-                <p class="step-sub">สแกนใบเสร็จ หรือพิมพ์เมนูเองก็ได้</p>
+                <h2 class="step-title">กินอะไรไปบ้าง</h2>
+                <p class="step-sub">ถ่ายใบเสร็จ หรือพิมพ์เมนูเองก็ได้</p>
                 <div class="big-choice">
-                    <label class="btn" for="receiptImage">📸 สแกนใบเสร็จ</label>
+                    <label class="btn" for="receiptImage">📸 ถ่ายใบเสร็จ</label>
                     <button id="manualAdd" type="button" class="btn alt">✍️ พิมพ์เอง</button>
                 </div>
                 <input class="visually-hidden" id="receiptImage" type="file" accept="image/*" capture="environment" tabindex="-1">
@@ -415,150 +195,145 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
                     <p class="warning" id="receiptWarnings"></p>
                     <div id="receiptRows"></div>
                     <p class="muted" id="receiptReviewTotal"></p>
-                    <button type="button" class="btn wide" id="receiptApply">✅ ใช้รายการนี้</button>
+                    <button type="button" class="btn wide" id="receiptApply">ใช้รายการนี้</button>
                 </div>
                 <div class="card">
-                    <div class="row"><input id="foodName" class="input" placeholder="ชื่ออาหาร" enterkeyhint="next"><input id="foodPrice"
-                            class="input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="ราคา" enterkeyhint="done"></div>
-                    <button id="addFood" type="button" class="btn alt wide">＋ เพิ่มเมนู</button>
+                    <div class="row">
+                        <input id="foodName" class="input" placeholder="ชื่อเมนู" enterkeyhint="next">
+                        <input id="foodPrice" class="input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="ราคา" enterkeyhint="done">
+                    </div>
+                    <button id="addFood" type="button" class="btn alt wide">+ เพิ่มเมนู</button>
                     <div id="foodList"></div>
                     <div class="charges">
                         <div class="row"><label><input type="checkbox" id="service" checked>Service charge</label><label><input type="number" id="rate" value="10" min="0" max="100" step="0.01" inputmode="decimal"> %</label></div>
                         <div class="row"><label><input type="checkbox" id="vat" checked>VAT</label><label><input type="number" id="vatRate" value="7" min="0" max="100" step="0.01" inputmode="decimal"> %</label></div>
                         <div class="grand"><span>รวมทั้งบิล</span><span id="grandTotal"></span></div>
                     </div>
-                    <button id="clearAllFood" type="button" class="btn danger wide">🗑️ ลบเมนูทั้งหมด</button>
+                    <button id="clearAllFood" type="button" class="btn danger wide">ลบเมนูทั้งหมด</button>
                 </div>
             </div>
 
-            <!-- Step 3: Food Quest -->
             <div class="step hidden" data-step="3">
-                <div class="row"><b id="questStep"></b><span>⭐ FOOD QUEST</span></div>
+                <div class="row"><b id="questStep"></b><span>⭐ Food Quest</span></div>
                 <div class="progress"><div id="progressBar"></div></div>
                 <div class="card center">
                     <div id="icon" class="art">🍜</div>
                     <h2 id="title"></h2><b id="price"></b>
-                    <p class="muted">จานนี้ใครกินบ้าง? (เลือกได้หลายคน)</p>
+                    <p class="muted">จานนี้ใครกินบ้าง เลือกได้หลายคน</p>
                     <div id="eaters"></div>
                 </div>
             </div>
 
-            <!-- Step 4: summary + publish -->
             <div class="step hidden" data-step="4">
-                <h2 class="step-title">สรุปยอดของแต่ละคน 💚</h2>
-                <p class="step-sub">ตรวจให้เรียบร้อย บันทึกแล้วจะแก้เมนูไม่ได้</p>
+                <h2 class="step-title">สรุปยอด</h2>
+                <p class="step-sub">เช็กให้เรียบร้อยก่อน บันทึกแล้วแก้เมนูไม่ได้</p>
                 <div class="card"><div id="summary"></div></div>
             </div>
 
-            <!-- Step 5: collect money -->
             <div class="step hidden" data-step="5">
-                <h2 class="step-title">เก็บเงินเพื่อน ๆ 💰</h2>
+                <h2 class="step-title">เก็บเงิน</h2>
                 <p id="hostMessage" class="message" role="status"></p>
                 <div class="tabs" role="tablist">
-                    <button type="button" role="tab" data-tab="qr">📲 QR รับเงิน</button>
-                    <button type="button" role="tab" data-tab="invite">📷 ชวนเพื่อน</button>
-                    <button type="button" role="tab" data-tab="status">✅ สถานะ</button>
+                    <button type="button" role="tab" data-tab="qr">QR รับเงิน</button>
+                    <button type="button" role="tab" data-tab="invite">ชวนเพื่อน</button>
+                    <button type="button" role="tab" data-tab="status">สถานะ</button>
                 </div>
-                <div class="card tab-panel" data-tab="qr" id="v6HostQR">
-                    <h2>📲 QR รับเงินของเรา</h2>
+                <div class="card tab-panel" data-tab="qr">
+                    <h2>QR รับเงิน</h2>
                     <p class="muted">รูป QR พร้อมเพย์หรือบัญชีธนาคาร เพื่อนจะสแกนจ่ายจากรูปนี้</p>
-                    <div id="v6QrPreview" class="v6-image"></div>
-                    <label class="btn wide center" for="v6QrFile" id="v6QrPick" style="display:block">📲 เลือกรูป QR รับเงิน</label>
-                    <input id="v6QrFile" type="file" accept="image/*" class="visually-hidden" tabindex="-1">
-                    <p id="v6QrStatus" class="message" role="status"></p>
+                    <div id="payQrPreview" class="qr-image"></div>
+                    <label class="btn wide center" for="payQrFile" id="payQrPick" style="display:block">เลือกรูป QR</label>
+                    <input id="payQrFile" type="file" accept="image/*" class="visually-hidden" tabindex="-1">
+                    <p id="payQrStatus" class="message" role="status"></p>
                 </div>
                 <div class="card join-qr tab-panel hidden" data-tab="invite" id="joinQrCard">
-                    <h2>📷 ให้เพื่อนสแกนเข้าห้อง</h2>
-                    <p id="inviteNote" class="notice hidden">ยังไม่มี QR รับเงิน อัปโหลดก่อนนะ เพื่อนจะได้จ่ายได้ทันที</p>
-                    <p class="muted">สแกนด้วยกล้องมือถือ แล้วแตะชื่อตัวเองเพื่อดูยอดและจ่าย</p>
+                    <h2>ให้เพื่อนสแกนเข้าห้อง</h2>
+                    <p id="inviteNote" class="notice hidden">ยังไม่ได้ใส่ QR รับเงิน ใส่ก่อนเพื่อนจะได้โอนได้เลย</p>
+                    <p class="muted">เปิดกล้องสแกน แล้วแตะชื่อตัวเอง</p>
                     <img id="joinQrImage" alt="QR สำหรับเข้าห้อง">
                     <p id="joinLink" class="join-link"></p>
-                    <div class="two"><button id="shareLink" type="button" class="btn">📤 แชร์ลิงก์</button><button id="copyLink" type="button" class="btn alt">🔗 คัดลอกลิงก์</button></div>
+                    <div class="two"><button id="shareLink" type="button" class="btn">แชร์ลิงก์</button><button id="copyLink" type="button" class="btn alt">คัดลอกลิงก์</button></div>
                 </div>
-                <div class="card tab-panel hidden" data-tab="status" id="slipCard">
-                    <div id="statusList"><p class="muted">กด "อัปเดตสถานะ" ด้านล่างเพื่อดูว่าใครจ่ายแล้ว</p></div>
-                    <p class="muted">⚠️ สลิปไม่ใช่หลักฐานว่าเงินเข้าแล้ว เช็กยอดในแอปธนาคารก่อนกดยืนยัน</p>
+                <div class="card tab-panel hidden" data-tab="status">
+                    <div id="statusList"></div>
+                    <p class="muted">สลิปปลอมกันได้ยาก เช็กในแอปธนาคารก่อนกดยืนยันทุกครั้ง</p>
                 </div>
                 <details class="card owner-link" id="ownerLinkCard">
-                    <summary>🔐 กันห้องหาย: เก็บลิงก์เจ้าของห้อง</summary>
-                    <p class="muted">ถ้าเผลอปิดแอป เปิดจากแอปอื่น หรือเปลี่ยนเครื่อง เปิดลิงก์นี้เพื่อกลับมาจัดการห้องได้</p>
-                    <p class="notice">🙅 ห้ามส่งให้เพื่อน ใครมีลิงก์นี้ยืนยันการจ่ายแทนเราได้ ส่งเก็บไว้ในแชทของตัวเองเท่านั้น</p>
-                    <div class="two"><button id="shareOwnerLink" type="button" class="btn">📤 ส่งเก็บไว้</button><button id="copyOwnerLink" type="button" class="btn alt">🔗 คัดลอก</button></div>
+                    <summary>🔐 ลิงก์เจ้าของห้อง</summary>
+                    <p class="muted">ใช้เปิดห้องนี้จากเครื่องอื่น หรือเผื่อข้อมูลในเบราว์เซอร์หาย</p>
+                    <p class="notice">อย่าส่งให้เพื่อน ใครมีลิงก์นี้ก็กดยืนยันการจ่ายแทนเราได้ ส่งเก็บไว้ในแชทตัวเองพอ</p>
+                    <div class="two"><button id="shareOwnerLink" type="button" class="btn">ส่งเก็บไว้</button><button id="copyOwnerLink" type="button" class="btn alt">คัดลอก</button></div>
                 </details>
             </div>
         </section>
 
-        <!-- ================= GUEST: enter code ================= -->
-        <section id="guest" class="hidden"><button class="back" data-home>← หน้าหลัก</button>
+        <section id="guest" class="hidden">
+            <button class="back" data-home>← หน้าหลัก</button>
             <div class="card">
-                <h2>🔑 ใส่รหัสห้อง</h2>
-                <p class="muted">หรือสแกน QR จากผู้เปิดบิลด้วยกล้องมือถือได้เลย</p>
-                <input id="joinCode" class="input code" inputmode="numeric" autocomplete="off" maxlength="8"
-                    placeholder="รหัสห้อง" enterkeyhint="go"><button id="join" class="btn wide">เข้าห้อง 🚀</button>
+                <h2>ใส่รหัสห้อง</h2>
+                <p class="muted">หรือสแกน QR จากคนเปิดบิลก็ได้</p>
+                <input id="joinCode" class="input code" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="รหัสห้อง" enterkeyhint="go">
+                <button id="join" class="btn wide">เข้าห้อง</button>
                 <p id="joinMessage" class="message" role="status"></p>
             </div>
         </section>
 
-        <!-- ================= GUEST: room ================= -->
         <section id="guestRoom" class="hidden">
-            <div class="topbar"><button class="back" data-home>← หน้าหลัก</button><span class="code-chip">ห้อง <span id="guestCode"></span></span></div>
+            <div class="topbar">
+                <button class="back" data-home>← หน้าหลัก</button>
+                <span class="code-chip">ห้อง <span id="guestCode"></span></span>
+            </div>
             <div id="pickName">
-                <h2 class="step-title">คุณคือใคร? 👀</h2>
-                <p class="step-sub">แตะชื่อตัวเองเพื่อดูยอดที่ต้องจ่าย</p>
+                <h2 class="step-title">เราคือใคร</h2>
+                <p class="step-sub">แตะชื่อตัวเองเพื่อดูยอด</p>
                 <div id="nameChips" class="name-grid"></div>
             </div>
             <div id="payView" class="hidden">
                 <div id="due" class="total"></div>
                 <div class="card center">
-                    <h2>📲 สแกนจ่ายที่ QR นี้</h2>
-                    <div id="v6GuestQR" class="v6-image"><p class="muted">กำลังโหลด QR รับเงิน...</p></div>
+                    <h2>สแกนจ่ายที่ QR นี้</h2>
+                    <div id="guestQr" class="qr-image"></div>
                     <ol class="guide">
-                        <li>กดค้างที่ QR แล้วเลือก "บันทึกรูป"</li>
+                        <li>กดค้างที่ QR แล้วบันทึกรูป</li>
                         <li>เปิดแอปธนาคาร สแกนจากรูป แล้วโอนตามยอด</li>
-                        <li>กลับมากด <b>📎 แนบสลิป</b> ด้านล่าง</li>
+                        <li>กลับมากด <b>แนบสลิป</b> ด้านล่าง</li>
                     </ol>
                 </div>
                 <input id="slip" type="file" accept="image/*" class="visually-hidden" tabindex="-1">
                 <p id="guestMessage" class="message center" role="status"></p>
             </div>
         </section>
-        <p class="muted center">🐸 หารหรรษา • แบ่งบิลได้ง่าย ๆ</p>
     </main>
 
-    <!-- Sticky action bar: always shows the next action -->
     <div id="actionBar" class="actionbar hidden">
         <div class="inner">
             <p id="actionHint" class="hint"></p>
-            <div class="buttons"><button id="actionBack" type="button" class="btn alt">←</button><button id="actionMain" type="button" class="btn">ต่อไป</button></div>
+            <div class="buttons"><button id="actionBack" type="button" class="btn alt">←</button><button id="actionMain" type="button" class="btn"></button></div>
         </div>
     </div>
 
     <script src="./config.js"></script>
     <script src="./vendor/qrcode-generator.js"></script>
-
     <script>
 (() => {
   'use strict';
 
-  // ---------------------------------------------------------------------------
-  // Config & helpers
-  // ---------------------------------------------------------------------------
   const CONFIG = window.APP_CONFIG || {};
   const PROJECT_URL = String(CONFIG.SUPABASE_URL || '').replace(/\/+$/, '');
   const PUBLISHABLE_KEY = String(CONFIG.SUPABASE_PUBLISHABLE_KEY || '');
   const API = PROJECT_URL + '/functions/v1/hanhansa-api';
   const OCR_API = PROJECT_URL + '/functions/v1/hanhansa-ocr';
-  const OWNER_KEY = 'hanhansa_owner';          // legacy: single saved room (migrated)
-  const OWNER_LIST_KEY = 'hanhansa_owner_rooms'; // all rooms this browser owns, most recent first
+  const LEGACY_OWNER_KEY = 'hanhansa_owner';
+  const OWNER_LIST_KEY = 'hanhansa_owner_rooms';
   const GUEST_KEY = 'hanhansa_guest';
-  const VIEW_KEY = 'hanhansa_view';             // sessionStorage: where this tab was (survives reloads)
+  const VIEW_KEY = 'hanhansa_view';
   const MAX_SAVED_ROOMS = 10;
+  const MAX_MEMBERS = 12;
   const POLL_MS = 30000;
-  // Accept both the current 8-digit codes and future 4-digit codes.
   const ROOM_CODE_RE = /^(\d{4}|\d{8})$/;
 
   const $ = id => document.getElementById(id);
-  // Round to satang half-up; the tiny epsilon absorbs float error.
+  // Half-up to satang; the epsilon absorbs float error such as 509.6449999…
   const round2 = n => { const v = Number(n) || 0; return Math.sign(v) * Math.round(Math.abs(v) * 100 + 1e-6) / 100; };
   const money = n => '฿' + round2(n).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const el = (tag, className, text) => {
@@ -567,9 +342,29 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     if (text != null) node.textContent = text;
     return node;
   };
+  const button = (className, text, onClick) => {
+    const b = el('button', className, text);
+    b.type = 'button';
+    if (onClick) b.onclick = onClick;
+    return b;
+  };
   const clampRate = (value, fallback) => {
     const n = Number(value);
     return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : fallback;
+  };
+  const readJSON = (storage, key, fallback) => {
+    try { const v = JSON.parse(storage.getItem(key) || 'null'); return v == null ? fallback : v; } catch (e) { return fallback; }
+  };
+  const writeJSON = (storage, key, value) => {
+    try { storage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode or quota */ }
+  };
+  const setUrl = (search, hash) => {
+    try {
+      const url = new URL(window.location.href);
+      url.search = search || '';
+      url.hash = hash || '';
+      history.replaceState(null, '', url.toString());
+    } catch (e) { /* ignore */ }
   };
 
   let view = 'home';
@@ -578,12 +373,9 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
   let guestData = null, guestMemberId = null;
   let hostHasQr = null, collectTab = null, collectData = null, openSlip = null;
 
-  // ---------------------------------------------------------------------------
-  // Menu icons & food/drink groups. First matching rule wins, so food dishes
-  // come first (food keywords take precedence over drink keywords).
-  // ---------------------------------------------------------------------------
+  // First match wins: dishes are listed before drinks so "ข้าว…" or "ต้ม…" never
+  // lands in drinks, and fruit comes last so "แตงโมปั่น" stays a drink.
   const MENU_RULES = [
-    // --- Food & desserts ---
     [/ข้าวเหนียวมะม่วง|mango sticky rice/, '🥭', 'food'],
     [/น้ำแข็งไส|บิงซู|bingsu|shaved ice|ไอศกรีม|ไอศครีม|ไอติม|ice ?cream|gelato|sundae|ซันเดย์/, '🍨', 'food'],
     [/^ยำ|ส้มตำ|ตำไทย|ตำปู|ตำถาด|ตำซั่ว|ตำแตง|ตำข้าวโพด|ตำมั่ว|สลัด|salad|ลาบ|น้ำตก|พล่า/, '🥗', 'food'],
@@ -614,7 +406,6 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     [/หมู|pork|เบคอน|bacon|\bham\b|ชาชู|chashu|ไส้กรอก|sausage/, '🥓', 'food'],
     [/ผัก|vegetable|บร็อคโคลี|broccoli/, '🥦', 'food'],
     [/ผัด|ทอด|fried|stir|เต้าหู้|tofu/, '🥘', 'food'],
-    // --- Drinks ---
     [/เบียร์|beer|ลีโอ|\bleo\b|singha|สิงห์|heineken|ไฮเนเก้น|asahi|อาซาฮี/, '🍺', 'drink'],
     [/ไวน์|wine|แชมเปญ|champagne/, '🍷', 'drink'],
     [/ค็อกเทล|cocktail|มาร์การิต้า|margarita|โมจิโต้|โมฮิโต้|mojito|วิสกี้|whisk(?:e)?y|เหล้า|วอดก้า|vodka|โซจู|soju|ไฮบอล|highball/, '🍸', 'drink'],
@@ -626,38 +417,25 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     [/โค้ก|\bcoke\b|cola|โคล่า|เป๊ปซี่|pepsi|สไปรท์|sprite|แฟนต้า|fanta|โซดา|soda|น้ำอัดลม|น้ำแดง|น้ำเขียว|น้ำหวาน|ชเวปส์|schweppes|soft ?drink|\bdrinks?\b|beverage|เครื่องดื่ม|red ?bull|เรดบูล|กระทิงแดง|คาราบาว/, '🥤', 'drink'],
     [/น้ำแข็ง|ice cube|\bice\b/, '🧊', 'drink'],
     [/น้ำเปล่า|น้ำดื่ม|น้ำแร่|water(?!melon)|mineral/, '💧', 'drink'],
-    // Other "น้ำ..." items are usually drinks (น้ำส้ม, น้ำลำไย), except sauces/dishes.
+    // Other "น้ำ…" (น้ำส้ม, น้ำลำไย) are drinks, but not sauces or broths.
     [/^น้ำ(?!พริก|ตก|ซุป|จิ้ม|ปลา|มัน|ยา|เงี้ยว|แกง|ใส|ข้น|ราด|สลัด|ซอส|เกรวี่)/, '🧃', 'drink'],
-    // --- Fruit (after drinks, so "แตงโมปั่น" stays a drink) ---
     [/ผลไม้|fruit|แตงโม|watermelon|มะม่วง|mango|สับปะรด|pineapple|ทุเรียน|durian|สตรอเบอร์รี่|strawberry|\borange\b/, '🍉', 'food'],
   ];
 
   function classifyMenu(name) {
-    const n = String(name || '').toLowerCase().trim()
-      .replace(/^\d+\s*(?:x|×)\s*|^\d+\s+/, '');   // "2x น้ำเปล่า" -> "น้ำเปล่า"
+    const n = String(name || '').toLowerCase().trim().replace(/^\d+\s*(?:x|×)\s*|^\d+\s+/, '');
     for (const [rule, emoji, group] of MENU_RULES) if (rule.test(n)) return { emoji, group };
     return { emoji: '🍽️', group: 'food' };
   }
   const icon = name => classifyMenu(name).emoji;
   const menuGroup = name => classifyMenu(name).group;
 
-  // ---------------------------------------------------------------------------
-  // Payment status
-  // ---------------------------------------------------------------------------
-  const STATUS_LABELS = {
-    pending: '⏳ รอจ่าย',
-    submitted: '🧾 ส่งสลิปแล้ว รอตรวจ',
-    confirmed: '✅ จ่ายแล้ว',
-    rejected: '❌ สลิปไม่ผ่าน',
-  };
+  const STATUS_LABELS = { pending: 'รอจ่าย', submitted: 'รอตรวจสลิป', confirmed: 'จ่ายแล้ว', rejected: 'สลิปไม่ผ่าน' };
   const statusKey = s => (Object.prototype.hasOwnProperty.call(STATUS_LABELS, s) ? s : 'pending');
   const statusPill = s => el('span', 'pill ' + statusKey(s), STATUS_LABELS[statusKey(s)]);
 
-  // ---------------------------------------------------------------------------
-  // Network & images
-  // ---------------------------------------------------------------------------
   async function postJSON(url, payload) {
-    if (!PROJECT_URL || !PUBLISHABLE_KEY) throw Error('ระบบยังตั้งค่าไม่ครบ กรุณาลองใหม่ภายหลัง');
+    if (!PROJECT_URL || !PUBLISHABLE_KEY) throw Error('ระบบยังไม่พร้อม ลองใหม่ภายหลัง');
     let response;
     try {
       response = await fetch(url, {
@@ -666,20 +444,20 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
         body: JSON.stringify(payload),
       });
     } catch (e) {
-      throw Error('เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง');
+      throw Error('เชื่อมต่อไม่ได้ เช็กอินเทอร์เน็ตแล้วลองใหม่');
     }
     let data = null;
-    try { data = await response.json(); } catch (e) { /* not JSON */ }
-    if (!response.ok) throw Error((data && data.error) || 'ระบบขัดข้องชั่วคราว (' + response.status + ') ลองใหม่อีกครั้ง');
-    if (!data || typeof data !== 'object') throw Error('ระบบตอบกลับไม่สมบูรณ์ ลองใหม่อีกครั้ง');
+    try { data = await response.json(); } catch (e) { /* non-JSON body */ }
+    if (!response.ok) throw Error((data && data.error) || 'ระบบมีปัญหาชั่วคราว ลองใหม่อีกครั้ง');
+    if (!data || typeof data !== 'object') throw Error('ระบบตอบกลับผิดปกติ ลองใหม่อีกครั้ง');
     return data;
   }
   const api = payload => postJSON(API, payload);
 
-  // Resize/convert any phone photo (incl. HEIC on iPhone) to a compact JPEG data URL.
+  // Re-encodes any phone photo (HEIC included) as a smaller JPEG data URL.
   async function imageToJpeg(file, maxSide, quality) {
-    if (!file) throw Error('เลือกรูปก่อนนะ 🐸');
-    if (file.type && !file.type.startsWith('image/')) throw Error('กรุณาเลือกไฟล์รูปภาพ');
+    if (!file) throw Error('เลือกรูปก่อน');
+    if (file.type && !file.type.startsWith('image/')) throw Error('ไฟล์นี้ไม่ใช่รูปภาพ');
     if (file.size > 20 * 1024 * 1024) throw Error('รูปใหญ่เกิน 20 MB');
     let source = null, objectUrl = null;
     try {
@@ -706,7 +484,7 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
       ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
       return canvas.toDataURL('image/jpeg', quality);
     } catch (e) {
-      throw Error('อ่านรูปนี้ไม่ได้ ลองถ่ายใหม่หรือใช้ภาพหน้าจอแทน');
+      throw Error('เปิดรูปนี้ไม่ได้ ลองถ่ายใหม่หรือใช้ภาพหน้าจอแทน');
     } finally {
       if (source && typeof source.close === 'function') source.close();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -714,42 +492,30 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
   }
 
   function showImage(target, url, alt, onError) {
-    target.replaceChildren();
     const img = el('img');
     img.alt = alt;
-    img.onerror = onError || (() => target.replaceChildren(el('p', 'muted', 'ลิงก์รูปหมดอายุ กดโหลดใหม่อีกครั้ง')));
+    img.onerror = onError || (() => target.replaceChildren(el('p', 'muted', 'รูปหมดอายุแล้ว ลองโหลดใหม่')));
     img.src = url;
-    target.append(img);
+    target.replaceChildren(img);
   }
 
-  // ---------------------------------------------------------------------------
-  // Views & the sticky action bar
-  // ---------------------------------------------------------------------------
   function show(id) {
     view = id;
     ['home', 'host', 'guest', 'guestRoom'].forEach(s => $(s).classList.toggle('hidden', s !== id));
-    if (id === 'home') updateResume();
+    if (id === 'home') renderHome();
     if (id === 'home' || id === 'guest') setAction(null);
-    rememberView();
+    const code = id === 'host' && room ? room.room_code : id === 'guestRoom' && guestData ? guestData.room_code : null;
+    writeJSON(sessionStorage, VIEW_KEY, { view: id, code });
     updatePolling();
     window.scrollTo(0, 0);
   }
 
-  // Remember the current screen for this tab, so a reload (or iOS discarding
-  // the tab in the background) returns to the same room instead of home.
-  function rememberView() {
-    const code = view === 'host' && room ? room.room_code : view === 'guestRoom' && guestData ? guestData.room_code : null;
-    try { sessionStorage.setItem(VIEW_KEY, JSON.stringify({ view, code })); } catch (e) { /* ignore */ }
-  }
-
-  // While the owner is on "collect money" and the page is visible, refresh the status regularly.
   function updatePolling() {
     const want = view === 'host' && room && room.published && document.visibilityState === 'visible';
     if (want && !pollTimer) pollTimer = setInterval(() => loadCollect(), POLL_MS);
     if (!want && pollTimer) { clearInterval(pollTimer); pollTimer = null; }
   }
 
-  // cfg: { hint, back: {label, aria, fn} | null, main: {label, fn, disabled} }
   function setAction(cfg) {
     const bar = $('actionBar');
     if (!cfg) { bar.classList.add('hidden'); return; }
@@ -769,9 +535,11 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     main.onclick = cfg.main.fn;
   }
 
-  // ---------------------------------------------------------------------------
-  // Owner storage
-  // ---------------------------------------------------------------------------
+  function busy(target, label) {
+    target.disabled = true;
+    target.textContent = label;
+  }
+
   function normalizeRoom(r) {
     r.members = Array.isArray(r.members) && r.members.length ? r.members.map(String) : ['เรา'];
     r.items = Array.isArray(r.items) ? r.items : [];
@@ -782,7 +550,6 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     });
     if (typeof r.service !== 'boolean') r.service = true;
     r.rate = clampRate(r.rate, 10);
-    // Rooms saved before the VAT toggle existed were always calculated with 7% VAT.
     if (typeof r.vat !== 'boolean') r.vat = true;
     r.vat_rate = clampRate(r.vat_rate, 7);
     r.published = !!r.published;
@@ -790,59 +557,54 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     return r;
   }
 
-  function saveRooms() {
-    try { localStorage.setItem(OWNER_LIST_KEY, JSON.stringify(rooms)); } catch (e) { /* private mode / storage full */ }
-  }
+  const newRoom = (code, token, extra) => normalizeRoom({
+    room_code: code, owner_token: token, members: ['เรา', 'คนที่ 2'], items: [],
+    service: true, rate: 10, vat: true, vat_rate: 7, published: false, step: 1, ...extra,
+  });
 
   function persist() {
     if (!room) return;
     room.updated_at = Date.now();
     rooms = [room, ...rooms.filter(r => r.room_code !== room.room_code)].slice(0, MAX_SAVED_ROOMS);
-    saveRooms();
+    writeJSON(localStorage, OWNER_LIST_KEY, rooms);
   }
 
   function loadSavedRooms() {
-    let list = [];
-    try {
-      const saved = JSON.parse(localStorage.getItem(OWNER_LIST_KEY) || '[]');
-      if (Array.isArray(saved)) list = saved.filter(r => r && r.room_code && r.owner_token).map(normalizeRoom);
-      // Migrate the single room saved by older versions.
-      const legacy = JSON.parse(localStorage.getItem(OWNER_KEY) || 'null');
-      if (legacy && legacy.room_code && legacy.owner_token && !list.some(r => r.room_code === legacy.room_code)) {
-        list.unshift(normalizeRoom(legacy));
-      }
-    } catch (e) { /* ignore broken storage */ }
+    const saved = readJSON(localStorage, OWNER_LIST_KEY, []);
+    const list = Array.isArray(saved) ? saved.filter(r => r && r.room_code && r.owner_token).map(normalizeRoom) : [];
+    // Versions before the room list kept a single room under LEGACY_OWNER_KEY.
+    const legacy = readJSON(localStorage, LEGACY_OWNER_KEY, null);
+    if (legacy && legacy.room_code && legacy.owner_token && !list.some(r => r.room_code === legacy.room_code)) {
+      list.unshift(normalizeRoom(legacy));
+    }
     return list.slice(0, MAX_SAVED_ROOMS);
   }
 
-  function updateResume() {
+  function renderHome() {
     const box = $('myRoomList');
     box.replaceChildren();
     rooms.forEach(r => {
-      const b = el('button', 'btn alt room-btn');
-      b.type = 'button';
-      b.append(el('span', null, '👑 ห้อง ' + r.room_code + (r.published ? ' · ✅ บันทึกบิลแล้ว' : ' · ✏️ กำลังทำ')));
+      const b = button('btn alt room-btn', null, () => openRoom(r));
+      b.append(el('span', null, '👑 ห้อง ' + r.room_code));
       const when = r.updated_at ? new Date(r.updated_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '';
-      b.append(el('small', null, r.members.length + ' คน' + (when ? ' · ' + when : '')));
-      b.onclick = () => openRoom(r);
+      b.append(el('small', null, [r.published ? 'บันทึกบิลแล้ว' : 'ยังไม่บันทึกบิล', r.members.length + ' คน', when].filter(Boolean).join(' · ')));
       box.append(b);
     });
     $('myRooms').classList.toggle('hidden', !rooms.length);
-    let guestCode = null;
-    try { const g = JSON.parse(localStorage.getItem(GUEST_KEY) || 'null'); guestCode = g && g.room_code; } catch (e) { /* ignore */ }
-    const showGuest = !!guestCode && ROOM_CODE_RE.test(guestCode) && !rooms.some(r => r.room_code === guestCode);
-    $('resumeGuest').classList.toggle('hidden', !showGuest);
-    if (showGuest) $('resumeGuestCode').textContent = guestCode;
+    const guest = readJSON(localStorage, GUEST_KEY, null);
+    const code = guest && guest.room_code;
+    const canResume = !!code && ROOM_CODE_RE.test(code) && !rooms.some(r => r.room_code === code);
+    $('resumeGuest').classList.toggle('hidden', !canResume);
+    if (canResume) $('resumeGuestCode').textContent = code;
   }
 
-  // Switch the owner screen to a saved room.
   function openRoom(r) {
     room = r;
     idx = 0;
     hostHasQr = null; collectTab = null; collectData = null; openSlip = null;
-    $('v6QrPreview').replaceChildren();
-    $('v6QrStatus').textContent = '';
-    $('statusList').replaceChildren(el('p', 'muted', '⏳ กำลังโหลดสถานะ...'));
+    $('payQrPreview').replaceChildren();
+    $('payQrStatus').textContent = '';
+    $('statusList').replaceChildren(el('p', 'muted', 'กำลังโหลด…'));
     $('joinLink').textContent = '';
     $('receiptScanStatus').textContent = '';
     $('receiptScanReview').classList.add('hidden');
@@ -854,7 +616,7 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     if (room.published) { loadHostQR(); loadCollect(); }
   }
 
-  // Owner recovery link: the token sits in the #fragment, which browsers never send to a server.
+  // The key rides in the #fragment, which the browser never sends to a server.
   function ownerUrl(r) {
     const url = new URL(window.location.href);
     url.search = '';
@@ -869,24 +631,17 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
       const status = await api({ action: 'status', room_code: code });
       const names = (status.members || []).map(m => String(m.member_name));
       const published = names.length > 0;
-      // Owner-only call: confirms the key really belongs to this room.
+      // Check the key before it can replace one we already trust.
       if (published) await api({ action: 'owner-slips', room_code: code, owner_token: token });
       if (known) { known.owner_token = token; openRoom(known); return; }
-      openRoom(normalizeRoom({
-        room_code: code, owner_token: token, members: published ? names : ['เรา', 'คนที่ 2'], items: [],
-        service: true, rate: 10, vat: true, vat_rate: 7, published, step: published ? 5 : 1, restored: true,
-      }));
-      hostMessage(published ? '✅ กู้คืนห้องแล้ว ดูสถานะการจ่ายได้เลย' : '✅ กู้คืนห้องแล้ว (เมนูที่ยังไม่บันทึกอยู่ในเครื่องเดิม)');
+      openRoom(newRoom(code, token, published ? { members: names, published: true, step: 5 } : {}));
+      hostMessage(published ? 'เปิดห้องนี้ต่อได้แล้ว' : 'เปิดห้องได้แล้ว แต่เมนูที่ยังไม่บันทึกอยู่ในเครื่องเดิม');
     } catch (e) {
       show('home');
       alert('เปิดลิงก์เจ้าของห้องไม่ได้: ' + e.message);
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Money
-  // ---------------------------------------------------------------------------
-  // Items that need eaters (price > 0), food first then drinks.
   function questOrder() {
     const playable = room.items.map((_, i) => i).filter(i => Number(room.items[i].price) > 0);
     return [
@@ -904,20 +659,19 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     return { subtotal, total: subtotal * multiplier, shares };
   }
 
-  // ---------------------------------------------------------------------------
-  // Owner: step navigation
-  // ---------------------------------------------------------------------------
   const currentStep = () => (room.published ? 5 : Math.min(4, Math.max(1, room.step || 1)));
+
   function canGoStep(n) {
     if (room.published) return n === 5;
     if (n === 5) return false;
     if (n === 3) return questOrder().length > 0;
     return true;
   }
+
   function goStep(n) {
     if (n === 3) {
       const order = questOrder();
-      if (!order.length) { n = 2; }
+      if (!order.length) n = 2;
       else if (!order.includes(idx)) { const missing = unassignedItems(); idx = missing.length ? missing[0] : order[0]; }
     }
     room.step = n;
@@ -932,9 +686,9 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     document.querySelectorAll('#stepper li').forEach(li => {
       const n = Number(li.dataset.step);
       li.className = n === step ? 'now' : (n < step ? 'done' : '');
-      const button = li.querySelector('button');
-      button.disabled = n !== step && !canGoStep(n);
-      if (n === step) button.setAttribute('aria-current', 'step'); else button.removeAttribute('aria-current');
+      const b = li.querySelector('button');
+      b.disabled = n !== step && !canGoStep(n);
+      if (n === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
     });
     document.querySelectorAll('#host .step').forEach(div => div.classList.toggle('hidden', Number(div.dataset.step) !== step));
     if (step === 1) renderPeople();
@@ -949,56 +703,50 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     if (view !== 'host' || !room) return;
     const step = currentStep();
     if (step === 1) {
-      setAction({
-        hint: room.members.length + ' คน · ขั้นต่อไปใส่เมนูอาหาร',
-        main: { label: 'ต่อไป: ใส่เมนู 🍱 →', fn: () => goStep(2) },
-      });
+      setAction({ hint: room.members.length + ' คน', main: { label: 'ต่อไป: ใส่เมนู', fn: () => goStep(2) } });
     } else if (step === 2) {
       const count = questOrder().length;
       setAction({
-        hint: count ? count + ' จาน · รวมทั้งบิล ' + money(calc().total) : 'เพิ่มเมนูที่มีราคาอย่างน้อย 1 รายการ',
-        back: { label: '←', aria: 'กลับไปแก้รายชื่อ', fn: () => goStep(1) },
-        main: { label: 'ต่อไป: เลือกว่าใครกิน 🎮', disabled: !count, fn: () => goStep(3) },
+        hint: count ? count + ' จาน · รวม ' + money(calc().total) : 'ใส่เมนูที่มีราคาอย่างน้อย 1 รายการ',
+        back: { aria: 'กลับไปแก้รายชื่อ', fn: () => goStep(1) },
+        main: { label: 'ต่อไป: เลือกว่าใครกิน', disabled: !count, fn: () => goStep(3) },
       });
     } else if (step === 3) {
       const order = questOrder(), pos = order.indexOf(idx), f = room.items[idx];
       const last = pos === order.length - 1;
       setAction({
-        hint: f && f.eaters.length ? '✅ เลือกแล้ว ' + f.eaters.length + ' คน · คนละ ' + money(f.price / f.eaters.length)
-                                   : '👆 แตะชื่อคนที่กินจานนี้ก่อนนะ',
-        back: { label: '←', aria: pos > 0 ? 'จานก่อนหน้า' : 'กลับไปแก้เมนู', fn: () => {
-          if (pos > 0) { idx = order[pos - 1]; renderHost(); } else goStep(2);
-        } },
+        hint: f && f.eaters.length ? 'เลือกแล้ว ' + f.eaters.length + ' คน · คนละ ' + money(f.price / f.eaters.length) : 'แตะชื่อคนที่กินจานนี้',
+        back: {
+          aria: pos > 0 ? 'จานก่อนหน้า' : 'กลับไปแก้เมนู',
+          fn: () => { if (pos > 0) { idx = order[pos - 1]; renderHost(); } else goStep(2); },
+        },
         main: {
-          label: last ? 'ดูสรุปยอด 💚' : 'จานต่อไป →',
+          label: last ? 'ดูสรุป' : 'จานถัดไป',
           disabled: !(f && f.eaters.length),
           fn: () => { if (last) goStep(4); else { idx = order[pos + 1]; renderHost(); } },
         },
       });
     } else if (step === 4) {
       const missing = unassignedItems();
+      let main;
+      if (!questOrder().length) main = { label: 'ใส่เมนูก่อน', fn: () => goStep(2) };
+      else if (missing.length) main = { label: 'เลือกคนกินอีก ' + missing.length + ' จาน', fn: () => { idx = missing[0]; goStep(3); } };
+      else main = { label: 'บันทึกบิล', fn: publish };
       setAction({
-        hint: missing.length ? '⚠️ ยังมี ' + missing.length + ' จานที่ยังไม่ได้เลือกคนกิน' : 'บันทึกแล้วเพื่อนจะสแกนเข้ามาดูยอดได้ทันที',
-        back: { label: '←', aria: 'กลับไปเลือกคนกิน', fn: () => goStep(3) },
-        main: !questOrder().length
-          ? { label: 'ใส่เมนูก่อนนะ 🍱', fn: () => goStep(2) }
-          : missing.length
-            ? { label: 'ไปเลือกคนกินอีก ' + missing.length + ' จาน 🎮', fn: () => { idx = missing[0]; goStep(3); } }
-            : { label: '🚀 บันทึกบิล แล้วชวนเพื่อน', fn: publish },
+        hint: missing.length ? 'ยังมี ' + missing.length + ' จานที่ไม่ได้เลือกคนกิน' : 'บันทึกแล้วเพื่อนจะเห็นยอดของตัวเองทันที',
+        back: { aria: 'กลับไปเลือกคนกิน', fn: () => goStep(3) },
+        main,
       });
     } else {
-      const members = collectData && collectData.members || [];
+      const members = (collectData && collectData.members) || [];
       const paid = members.filter(m => m.payment_status === 'confirmed').length;
       setAction({
-        hint: members.length ? 'จ่ายแล้ว ' + paid + ' / ' + members.length + ' คน' : 'ดูว่าใครโอนแล้วบ้าง',
-        main: { label: '🔄 อัปเดตสถานะการจ่าย', fn: () => { collectTab = 'status'; renderCollect(); loadCollect(); } },
+        hint: members.length ? 'จ่ายแล้ว ' + paid + ' จาก ' + members.length + ' คน' : 'ดูว่าใครโอนแล้วบ้าง',
+        main: { label: 'อัปเดตสถานะ', fn: () => { collectTab = 'status'; renderCollect(); loadCollect(); } },
       });
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Owner step 1: people
-  // ---------------------------------------------------------------------------
   function renderPeople() {
     $('count').textContent = room.members.length;
     const box = $('names');
@@ -1015,27 +763,23 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
         input.value = room.members[i];
         persist();
       };
-      const del = el('button', 'btn alt', '✕');
-      del.type = 'button';
+      const del = button('btn alt', '✕', () => removeMember(i));
       del.disabled = room.members.length <= 1;
       del.setAttribute('aria-label', 'ลบ ' + name);
-      del.onclick = () => removeMember(i);
       row.append(input, del);
       box.append(row);
     });
-    $('plus').disabled = room.members.length >= 12;
+    $('plus').disabled = room.members.length >= MAX_MEMBERS;
   }
 
   function removeMember(k) {
     if (room.members.length <= 1) return;
     room.members.splice(k, 1);
     room.items.forEach(f => { f.eaters = f.eaters.filter(i => i !== k).map(i => (i > k ? i - 1 : i)); });
-    persist(); renderHost();
+    persist();
+    renderHost();
   }
 
-  // ---------------------------------------------------------------------------
-  // Owner step 2: menu + service/VAT
-  // ---------------------------------------------------------------------------
   function renderMenu() {
     renderFoodList();
     $('service').checked = room.service;
@@ -1051,25 +795,19 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
   function renderFoodList() {
     const list = $('foodList');
     list.replaceChildren();
-    if (!room.items.length) { list.append(el('p', 'muted center', 'ยังไม่มีเมนู 🍽️')); return; }
+    if (!room.items.length) { list.append(el('p', 'muted center', 'ยังไม่มีเมนู')); return; }
     for (const [label, kind] of [['🍱 อาหาร', 'food'], ['🧋 เครื่องดื่ม', 'drink']]) {
       const rows = room.items.map((item, i) => ({ item, i })).filter(x => menuGroup(x.item.name) === kind);
       if (!rows.length) continue;
-      list.append(el('div', 'v6-group', label + ' (' + rows.length + ')'));
+      list.append(el('div', 'menu-group', label + ' (' + rows.length + ')'));
       rows.forEach(({ item, i }) => {
         const line = el('div', 'menuitem');
         const text = el('span', null, icon(item.name) + ' ' + item.name + ' · ' + money(item.price));
-        if (Number(item.price) > 0) {
-          text.append(item.eaters.length
-            ? el('small', null, '👥 ' + item.eaters.map(e => room.members[e]).join(', '))
-            : el('small', 'need', 'ยังไม่ได้เลือกคนกิน'));
-        } else {
-          text.append(el('small', null, 'ราคา 0 ข้ามได้'));
-        }
-        const del = el('button', 'btn alt', 'ลบ');
-        del.type = 'button';
+        if (!(Number(item.price) > 0)) text.append(el('small', null, 'ราคา 0 ไม่ต้องหาร'));
+        else if (item.eaters.length) text.append(el('small', null, item.eaters.map(e => room.members[e]).join(', ')));
+        else text.append(el('small', 'need', 'ยังไม่ได้เลือกคนกิน'));
+        const del = button('btn alt', 'ลบ', () => { room.items.splice(i, 1); persist(); renderHost(); });
         del.setAttribute('aria-label', 'ลบ ' + item.name);
-        del.onclick = () => { room.items.splice(i, 1); persist(); renderHost(); };
         line.append(text, del);
         list.append(line);
       });
@@ -1082,69 +820,57 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     renderHostActions();
   }
 
-  // ---------------------------------------------------------------------------
-  // Owner step 3: Food Quest
-  // ---------------------------------------------------------------------------
   function renderQuest() {
     const order = questOrder();
     if (!order.length) { goStep(2); return; }
     if (!order.includes(idx)) idx = order[0];
     const pos = order.indexOf(idx), f = room.items[idx], info = classifyMenu(f.name);
-    $('questStep').textContent = (info.group === 'drink' ? '🧋 เครื่องดื่ม' : '🍱 อาหาร') + ' · จานที่ ' + (pos + 1) + ' / ' + order.length;
+    $('questStep').textContent = (info.group === 'drink' ? '🧋 เครื่องดื่ม' : '🍱 อาหาร') + ' · ' + (pos + 1) + '/' + order.length;
     $('progressBar').style.width = ((pos + 1) / order.length * 100) + '%';
     $('icon').textContent = info.emoji;
     $('title').textContent = f.name;
     $('price').textContent = money(f.price);
     const eaters = $('eaters');
     eaters.replaceChildren();
-    const everyone = room.members.length > 1 && f.eaters.length === room.members.length;
-    const toggle = next => { f.eaters = next; persist(); renderQuest(); renderHostActions(); };
+    const set = next => { f.eaters = next; persist(); renderQuest(); renderHostActions(); };
+    const chip = (label, on, onClick) => {
+      const b = button('chip' + (on ? ' on' : ''), label, onClick);
+      b.setAttribute('aria-pressed', String(on));
+      return b;
+    };
     if (room.members.length > 1) {
-      const all = el('button', 'chip' + (everyone ? ' on' : ''), '👥 ทุกคน');
-      all.type = 'button';
-      all.setAttribute('aria-pressed', String(everyone));
-      all.onclick = () => toggle(everyone ? [] : room.members.map((_, i) => i));
-      eaters.append(all);
+      const everyone = f.eaters.length === room.members.length;
+      eaters.append(chip('ทุกคน', everyone, () => set(everyone ? [] : room.members.map((_, i) => i))));
     }
     room.members.forEach((name, i) => {
       const on = f.eaters.includes(i);
-      const button = el('button', 'chip' + (on ? ' on' : ''), '🐸 ' + name);
-      button.type = 'button';
-      button.setAttribute('aria-pressed', String(on));
-      button.onclick = () => toggle(on ? f.eaters.filter(x => x !== i) : [...f.eaters, i].sort((a, b) => a - b));
-      eaters.append(button);
+      eaters.append(chip(name, on, () => set(on ? f.eaters.filter(x => x !== i) : [...f.eaters, i].sort((a, b) => a - b))));
     });
   }
 
-  // ---------------------------------------------------------------------------
-  // Owner step 4: summary + publish
-  // ---------------------------------------------------------------------------
   function renderSummary() {
     const c = calc(), box = $('summary');
     box.replaceChildren(el('div', 'total', 'รวมทั้งบิล ' + money(c.total)));
     const extras = [];
     if (room.service) extras.push('Service ' + room.rate + '%');
     if (room.vat) extras.push('VAT ' + room.vat_rate + '%');
-    box.append(el('p', 'muted', 'ค่าอาหาร ' + money(c.subtotal) + (extras.length ? ' + ' + extras.join(' + ') : ' (ไม่มี Service/VAT)')));
+    box.append(el('p', 'muted', 'ค่าอาหาร ' + money(c.subtotal) + (extras.length ? ' + ' + extras.join(' + ') : ' ไม่มี Service/VAT')));
     room.members.forEach((name, i) => {
       const row = el('div', 'row');
-      row.append(el('span', null, '🐸 ' + name), el('b', null, money(c.shares[i])));
+      row.append(el('span', null, name), el('b', null, money(c.shares[i])));
       box.append(row);
       const ate = room.items.filter(f => Number(f.price) > 0 && f.eaters.includes(i)).map(f => icon(f.name) + ' ' + f.name);
-      box.append(el('div', 'person-items', ate.length ? ate.join(' · ') : 'ไม่ได้กินจานไหน'));
+      box.append(el('div', 'person-items', ate.length ? ate.join(' · ') : 'ไม่ได้สั่งอะไร'));
     });
   }
 
   async function publish() {
     if (room.published) return;
-    const missing = unassignedItems();
-    if (!questOrder().length || missing.length) { renderHost(); return; }
+    if (!questOrder().length || unassignedItems().length) { renderHost(); return; }
     room.items.forEach(item => { if (Number(item.price) === 0) item.eaters = room.members.map((_, i) => i); });
     persist();
     const expected = calc().total;
-    const main = $('actionMain');
-    main.disabled = true;
-    main.textContent = '⏳ กำลังบันทึก...';
+    busy($('actionMain'), 'กำลังบันทึก…');
     try {
       await api({
         action: 'save-bill', room_code: room.room_code, owner_token: room.owner_token,
@@ -1156,7 +882,7 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
       room.step = 5;
       persist();
       collectTab = null;
-      hostMessage('🎉 บันทึกบิลแล้ว! อย่าลืมเก็บ 🔐 ลิงก์เจ้าของห้องไว้ (ด้านล่าง)');
+      hostMessage('บันทึกบิลแล้ว อย่าลืมเก็บลิงก์เจ้าของห้องไว้ (อยู่ด้านล่าง)');
       renderHost();
       updatePolling();
       await loadHostQR();
@@ -1167,16 +893,12 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Owner step 5: collect money (tabs: payment QR / invite / status)
-  // ---------------------------------------------------------------------------
   const hostMessage = text => { $('hostMessage').textContent = text; };
 
   function joinUrl(code) {
     const url = new URL(window.location.href);
-    url.search = '';
+    url.search = '?room=' + code;
     url.hash = '';
-    url.searchParams.set('room', code);
     return url.toString();
   }
 
@@ -1201,22 +923,21 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     return canvas.toDataURL('image/png');
   }
 
+  const TAB_LABELS = { qr: 'QR รับเงิน', invite: 'ชวนเพื่อน', status: 'สถานะ' };
+
   function renderCollect() {
-    const submitted = (collectData && collectData.members || []).filter(m => m.payment_status === 'submitted').length;
+    const submitted = ((collectData && collectData.members) || []).filter(m => m.payment_status === 'submitted').length;
     const tab = collectTab || (hostHasQr ? 'invite' : 'qr');
     document.querySelectorAll('.tabs button').forEach(b => {
       const t = b.dataset.tab;
       b.classList.toggle('on', t === tab);
       b.setAttribute('aria-selected', String(t === tab));
-      const base = { qr: '📲 QR รับเงิน', invite: '📷 ชวนเพื่อน', status: '✅ สถานะ' }[t];
-      b.replaceChildren(base);
+      b.replaceChildren(TAB_LABELS[t]);
       if (t === 'qr' && hostHasQr === false) b.append(el('span', 'badge', '!'));
       if (t === 'status' && submitted) b.append(el('span', 'badge', String(submitted)));
     });
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.dataset.tab !== tab));
-    // payment QR
-    $('v6QrPick').textContent = hostHasQr ? '🔁 เปลี่ยนรูป QR รับเงิน' : '📲 เลือกรูป QR รับเงิน';
-    // invite
+    $('payQrPick').textContent = hostHasQr ? 'เปลี่ยนรูป QR' : 'เลือกรูป QR';
     $('inviteNote').classList.toggle('hidden', hostHasQr !== false);
     const link = joinUrl(room.room_code);
     if ($('joinLink').textContent !== link) {
@@ -1227,7 +948,6 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     }
     $('shareLink').classList.toggle('hidden', !navigator.share);
     $('copyLink').style.gridColumn = navigator.share ? '' : '1 / -1';
-    // status
     renderStatusList();
     renderHostActions();
   }
@@ -1247,33 +967,32 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
       const slip = collectData.slips[String(m.id)];
       if (slip && slip.slip_url) {
         const open = openSlip === String(m.id);
-        const view = el('button', 'btn ' + (m.payment_status === 'submitted' && !open ? '' : 'alt'), open ? 'ซ่อนสลิป' : '🔍 ดูสลิป');
-        view.type = 'button';
-        view.onclick = () => { openSlip = open ? null : String(m.id); renderStatusList(); };
-        row.append(view);
-        if (open) row.append(slipPanel(m, slip));
+        const primary = m.payment_status === 'submitted' && !open;
+        row.append(button('btn ' + (primary ? '' : 'alt'), open ? 'ซ่อนสลิป' : 'ดูสลิป', () => {
+          openSlip = open ? null : String(m.id);
+          renderStatusList();
+        }));
+        if (open) row.append(slipBox(m, slip));
       }
       box.append(row);
     });
   }
 
-  function slipPanel(member, slip) {
-    const panel = el('div', 'slip-panel v6-slip');
+  function slipBox(member, slip) {
+    const box = el('div', 'slip-box');
     const link = el('a');
     link.href = slip.slip_url;
     link.target = '_blank';
     link.rel = 'noopener';
     const img = el('img');
-    img.alt = 'สลิปจาก ' + member.member_name;
-    img.onerror = () => link.replaceWith(el('p', 'muted', 'ลิงก์รูปหมดอายุ กด "อัปเดตสถานะการจ่าย" อีกครั้ง'));
+    img.alt = 'สลิปของ ' + member.member_name;
+    img.onerror = () => link.replaceWith(el('p', 'muted', 'รูปหมดอายุแล้ว กดอัปเดตสถานะอีกครั้ง'));
     img.src = slip.slip_url;
     link.append(img);
-    panel.append(link, el('p', 'muted', 'แตะรูปเพื่อดูขนาดเต็ม'));
+    box.append(link, el('p', 'muted', 'แตะรูปเพื่อดูเต็มจอ'));
     if (member.payment_status === 'submitted') {
-      const ok = el('button', 'btn wide', '✅ เงินเข้าแล้ว ยืนยัน');
-      ok.type = 'button';
-      ok.onclick = async () => {
-        if (!window.confirm('เช็กในแอปธนาคารแล้วว่าเงิน ' + money(member.amount_to_pay) + ' จาก ' + member.member_name + ' เข้าจริงใช่ไหม?')) return;
+      const ok = button('btn wide', 'เงินเข้าแล้ว ยืนยัน', async () => {
+        if (!window.confirm('เช็กในแอปธนาคารแล้วว่ามีเงิน ' + money(member.amount_to_pay) + ' จาก ' + member.member_name + ' เข้ามาจริง?')) return;
         ok.disabled = true;
         try {
           await api({ action: 'confirm-payment', room_code: room.room_code, owner_token: room.owner_token, member_id: member.id });
@@ -1283,10 +1002,10 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
           alert('ยืนยันไม่สำเร็จ: ' + e.message);
           ok.disabled = false;
         }
-      };
-      panel.append(ok);
+      });
+      box.append(ok);
     }
-    return panel;
+    return box;
   }
 
   async function loadCollect(expectedTotal) {
@@ -1296,18 +1015,18 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
       try {
         const slips = await api({ action: 'owner-slips', room_code: room.room_code, owner_token: room.owner_token });
         payments = Array.isArray(slips.payments) ? slips.payments : [];
-      } catch (e) { /* slips are optional for the status list */ }
+      } catch (e) { /* the status list still works without slips */ }
       const slipsByMember = {};
       payments.forEach(p => { slipsByMember[String(p.member_id)] = p; });
       collectData = { members: status.members || [], grand_total: status.grand_total, slips: slipsByMember };
       if (expectedTotal != null && Number.isFinite(Number(status.grand_total)) &&
           Math.abs(Number(status.grand_total) - expectedTotal) > Math.max(1, room.members.length * 0.5)) {
-        hostMessage('⚠️ ยอดรวมที่บันทึก ' + money(status.grand_total) + ' ไม่ตรงกับยอดที่คำนวณในเครื่อง ' +
-          money(expectedTotal) + ' กรุณาตรวจ Service/VAT ก่อนให้เพื่อนจ่าย');
+        hostMessage('ยอดในระบบ ' + money(status.grand_total) + ' ไม่ตรงกับที่คิดในเครื่อง ' +
+          money(expectedTotal) + ' ลองเช็ก Service/VAT ก่อนให้เพื่อนจ่าย');
       }
       if (currentStep() === 5) renderCollect();
     } catch (e) {
-      hostMessage('⚠️ ' + e.message);
+      hostMessage(e.message);
     }
   }
 
@@ -1316,7 +1035,7 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     try {
       const data = await api({ action: 'get-qr', room_code: room.room_code });
       hostHasQr = !!data.qr_url;
-      if (data.qr_url) showImage($('v6QrPreview'), data.qr_url, 'QR รับเงินของผู้เปิดบิล');
+      if (data.qr_url) showImage($('payQrPreview'), data.qr_url, 'QR รับเงิน');
     } catch (e) {
       hostHasQr = false;
     }
@@ -1324,39 +1043,31 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
   }
 
   async function uploadPaymentQr(file) {
-    $('v6QrStatus').textContent = '⏳ กำลังบันทึก QR...';
+    $('payQrStatus').textContent = 'กำลังอัปโหลด…';
     try {
       const image_data_url = await imageToJpeg(file, 1600, 0.92);
       const data = await api({ action: 'upload-qr', room_code: room.room_code, owner_token: room.owner_token, image_data_url });
-      if (data.qr_url) showImage($('v6QrPreview'), data.qr_url, 'QR รับเงินของผู้เปิดบิล');
+      if (data.qr_url) showImage($('payQrPreview'), data.qr_url, 'QR รับเงิน');
       hostHasQr = true;
-      $('v6QrStatus').textContent = '';
-      hostMessage('✅ บันทึก QR รับเงินแล้ว ต่อไปให้เพื่อนสแกนเข้าห้องเลย');
+      $('payQrStatus').textContent = '';
+      hostMessage('บันทึก QR แล้ว ให้เพื่อนสแกนเข้าห้องได้เลย');
       collectTab = 'invite';
       renderCollect();
     } catch (e) {
-      $('v6QrStatus').textContent = '⚠️ ' + e.message;
+      $('payQrStatus').textContent = e.message;
     } finally {
-      $('v6QrFile').value = '';
+      $('payQrFile').value = '';
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Guest
-  // ---------------------------------------------------------------------------
   const guestMessage = text => { $('guestMessage').textContent = text; };
   const currentMember = () => (guestData && Array.isArray(guestData.members) && guestMemberId != null
     ? guestData.members.find(x => String(x.id) === guestMemberId) || null : null);
+  const rememberGuest = () => writeJSON(localStorage, GUEST_KEY, { room_code: guestData.room_code, member_id: guestMemberId });
 
-  function rememberGuest() {
-    try { localStorage.setItem(GUEST_KEY, JSON.stringify({ room_code: guestData.room_code, member_id: guestMemberId })); } catch (e) { /* ignore */ }
-  }
   function rememberedGuest() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(GUEST_KEY) || 'null');
-      if (saved && saved.room_code === guestData.room_code && saved.member_id) return String(saved.member_id);
-    } catch (e) { /* ignore */ }
-    return null;
+    const saved = readJSON(localStorage, GUEST_KEY, null);
+    return saved && saved.room_code === guestData.room_code && saved.member_id ? String(saved.member_id) : null;
   }
 
   function renderGuest() {
@@ -1367,24 +1078,25 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
       const chips = $('nameChips');
       chips.replaceChildren();
       const members = guestData.members || [];
-      if (!members.length) chips.append(el('p', 'muted', 'ยังไม่มีสมาชิกในห้อง'));
+      if (!members.length) chips.append(el('p', 'muted', 'ยังไม่มีรายชื่อในห้องนี้'));
       members.forEach(member => {
-        const b = el('button', 'btn alt');
-        b.type = 'button';
-        b.append(el('div', null, '🐸 ' + member.member_name));
-        if (member.payment_status === 'confirmed') b.append(el('small', null, '✅ จ่ายแล้ว'));
-        b.onclick = () => { guestMemberId = String(member.id); rememberGuest(); guestMessage(''); renderGuest(); window.scrollTo(0, 0); };
+        const b = button('btn alt', null, () => {
+          guestMemberId = String(member.id);
+          rememberGuest();
+          guestMessage('');
+          renderGuest();
+          window.scrollTo(0, 0);
+        });
+        b.append(el('div', null, member.member_name));
+        if (member.payment_status === 'confirmed') b.append(el('small', null, 'จ่ายแล้ว'));
         chips.append(b);
       });
       if (view === 'guestRoom') setAction(null);
       return;
     }
     const due = $('due');
-    due.replaceChildren(el('div', null, '🐸 ' + m.member_name + ' ต้องจ่าย'), el('div', 'due-amount', money(m.amount_to_pay)), statusPill(m.payment_status));
-    const change = el('button', 'link-btn', 'ไม่ใช่ฉัน เปลี่ยนชื่อ');
-    change.type = 'button';
-    change.onclick = () => { guestMemberId = null; guestMessage(''); renderGuest(); };
-    due.append(el('br'), change);
+    due.replaceChildren(el('div', null, m.member_name + ' ต้องจ่าย'), el('div', 'due-amount', money(m.amount_to_pay)), statusPill(m.payment_status));
+    due.append(el('br'), button('link-btn', 'ไม่ใช่ชื่อนี้? เปลี่ยน', () => { guestMemberId = null; guestMessage(''); renderGuest(); }));
     renderGuestActions(m);
   }
 
@@ -1393,44 +1105,40 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     const status = statusKey(m.payment_status);
     const refresh = { label: '🔄', aria: 'อัปเดตสถานะ', fn: refreshGuestClick };
     const pick = () => $('slip').click();
+    const done = label => ({ label, disabled: true, fn: () => {} });
     if (!(Number(m.amount_to_pay) > 0)) {
-      setAction({ hint: 'ไม่มียอดต้องจ่าย 🎉', back: refresh, main: { label: '🎉 ไม่ต้องจ่าย', disabled: true, fn: () => {} } });
+      setAction({ hint: 'รอบนี้ไม่มียอดต้องจ่าย', back: refresh, main: done('ไม่ต้องจ่าย') });
     } else if (status === 'confirmed') {
-      setAction({ hint: 'ผู้เปิดบิลยืนยันแล้ว ขอบคุณที่จ่ายตรงเวลา 💚', back: refresh, main: { label: '🎉 จ่ายเรียบร้อยแล้ว', disabled: true, fn: () => {} } });
+      setAction({ hint: 'คนเปิดบิลยืนยันแล้ว', back: refresh, main: done('จ่ายเรียบร้อย ✅') });
     } else if (status === 'submitted') {
-      setAction({ hint: 'ส่งสลิปแล้ว รอผู้เปิดบิลเช็กยอด · ส่งผิดรูปกดส่งใหม่ได้', back: refresh, main: { label: '🔁 ส่งสลิปใหม่', fn: pick } });
+      setAction({ hint: 'รอคนเปิดบิลเช็กยอด ถ้าแนบรูปผิดส่งใหม่ได้', back: refresh, main: { label: 'ส่งสลิปใหม่', fn: pick } });
     } else if (status === 'rejected') {
-      setAction({ hint: 'สลิปเดิมไม่ผ่าน ตรวจยอดแล้วแนบใหม่อีกครั้ง', back: refresh, main: { label: '📎 แนบสลิปใหม่', fn: pick } });
+      setAction({ hint: 'สลิปเดิมไม่ผ่าน เช็กยอดแล้วแนบใหม่', back: refresh, main: { label: '📎 แนบสลิปใหม่', fn: pick } });
     } else {
-      setAction({ hint: 'โอนตาม QR ด้านบนก่อน แล้วค่อยแนบสลิป', back: refresh, main: { label: '📎 แนบสลิปที่โอนแล้ว', fn: pick } });
+      setAction({ hint: 'โอนตาม QR ก่อน แล้วค่อยแนบสลิป', back: refresh, main: { label: '📎 แนบสลิป', fn: pick } });
     }
-  }
-
-  function guestShowQr(url, retry) {
-    const target = $('v6GuestQR');
-    if (!url) { target.replaceChildren(el('p', 'muted', 'ผู้เปิดบิลยังไม่ได้อัปโหลด QR 🙏 กด 🔄 ด้านล่างอีกครั้งภายหลัง')); return; }
-    showImage(target, url, 'QR รับเงินของผู้เปิดบิล', retry
-      ? () => loadGuestQR(false)   // signed URL expired: fetch a fresh one once
-      : () => target.replaceChildren(el('p', 'muted', 'โหลด QR ไม่ได้ กด 🔄 ด้านล่างเพื่อลองใหม่')));
   }
 
   async function loadGuestQR(retry = true) {
     if (!guestData || !guestData.room_code) return;
-    const target = $('v6GuestQR');
-    target.replaceChildren(el('p', 'muted', 'กำลังโหลด QR รับเงิน...'));
+    const target = $('guestQr');
+    const failed = () => target.replaceChildren(el('p', 'muted', 'โหลด QR ไม่ได้ กด 🔄 เพื่อลองใหม่'));
+    target.replaceChildren(el('p', 'muted', 'กำลังโหลด QR…'));
     try {
       const data = await api({ action: 'get-qr', room_code: guestData.room_code });
-      guestShowQr(data.qr_url, retry);
+      if (!data.qr_url) { target.replaceChildren(el('p', 'muted', 'คนเปิดบิลยังไม่ได้ใส่ QR รอสักพักแล้วกด 🔄')); return; }
+      // Signed URLs expire; fetch a fresh one once before giving up.
+      showImage(target, data.qr_url, 'QR รับเงิน', retry ? () => loadGuestQR(false) : failed);
     } catch (e) {
-      target.replaceChildren(el('p', 'muted', 'ยังโหลด QR ไม่ได้ กด 🔄 ด้านล่างเพื่อลองใหม่'));
+      failed();
     }
   }
 
   async function joinRoom(code) {
-    const button = $('join');
-    if (!ROOM_CODE_RE.test(code)) { $('joinMessage').textContent = 'รหัสห้องต้องเป็นตัวเลข 4 หรือ 8 หลัก'; return; }
-    button.disabled = true;
-    $('joinMessage').textContent = '⏳ กำลังเข้าห้อง...';
+    const joinButton = $('join');
+    if (!ROOM_CODE_RE.test(code)) { $('joinMessage').textContent = 'รหัสห้องเป็นตัวเลข 4 หรือ 8 หลัก'; return; }
+    joinButton.disabled = true;
+    $('joinMessage').textContent = 'กำลังเข้าห้อง…';
     try {
       const data = await api({ action: 'join-room', room_code: code });
       guestData = { ...data, room_code: data.room_code || code };
@@ -1441,23 +1149,16 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
         : (members.length === 1 ? String(members[0].id) : null);
       guestMessage('');
       $('joinMessage').textContent = '';
-      try {   // keep the room in the address bar, so a reload stays in the room
-        const url = new URL(window.location.href);
-        url.search = '?room=' + guestData.room_code;
-        url.hash = '';
-        history.replaceState(null, '', url.toString());
-      } catch (e) { /* ignore */ }
-      if (!rememberedGuest()) {   // remember this room for "back to the last room" on the home screen
-        try { localStorage.setItem(GUEST_KEY, JSON.stringify({ room_code: guestData.room_code, member_id: guestMemberId })); } catch (e) { /* ignore */ }
-      }
+      setUrl('?room=' + guestData.room_code);
+      if (!remembered) rememberGuest();
       show('guestRoom');
       renderGuest();
       loadGuestQR();
     } catch (e) {
-      $('joinMessage').textContent = '⚠️ ' + e.message;
+      $('joinMessage').textContent = e.message;
       show('guest');
     } finally {
-      button.disabled = false;
+      joinButton.disabled = false;
     }
   }
 
@@ -1471,25 +1172,23 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
   async function refreshGuestClick() {
     const b = $('actionBack');
     b.disabled = true;
-    try { await refreshGuest(); await loadGuestQR(); guestMessage('✅ อัปเดตแล้ว'); }
-    catch (e) { guestMessage('⚠️ ' + e.message); }
+    try { await refreshGuest(); await loadGuestQR(); guestMessage('อัปเดตแล้ว'); }
+    catch (e) { guestMessage(e.message); }
     finally { b.disabled = false; }
   }
 
   async function submitSlip(file) {
     const m = currentMember();
     if (!m || !file) return;
-    const main = $('actionMain');
-    main.disabled = true;
-    main.textContent = '⏳ กำลังส่งสลิป...';
+    busy($('actionMain'), 'กำลังส่ง…');
     guestMessage('');
     try {
       const slip_base64 = await imageToJpeg(file, 1600, 0.88);
       const result = await api({ action: 'submit-payment', room_code: guestData.room_code, member_id: m.id, slip_base64 });
-      guestMessage('✅ ' + (result.message || 'ส่งสลิปแล้ว รอผู้เปิดบิลตรวจสอบ'));
-      try { await refreshGuest(); } catch (e) { /* status refresh is best-effort */ }
+      guestMessage(result.message || 'ส่งสลิปแล้ว รอคนเปิดบิลเช็ก');
+      try { await refreshGuest(); } catch (e) { /* best effort */ }
     } catch (e) {
-      guestMessage('⚠️ ' + e.message);
+      guestMessage(e.message);
     } finally {
       $('slip').value = '';
       const now = currentMember();
@@ -1497,19 +1196,16 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Receipt OCR (owner only, existing room token required)
-  // ---------------------------------------------------------------------------
-  let ocrReceiptItems = [];
+  let ocrItems = [];
   let ocrPrintedSubtotal = null;
-  const receiptStatus = $('receiptScanStatus');
-  const receiptCurrency = value => (value == null || !Number.isFinite(Number(value)) ? 'ไม่พบ' : money(value));
+  const receiptStatus = text => { $('receiptScanStatus').textContent = text; };
+  const receiptMoney = value => (value == null || !Number.isFinite(Number(value)) ? '-' : money(value));
 
   function renderReceiptReviewTotal() {
-    const sum = ocrReceiptItems.reduce((s, item) => s + (Number(item.price) || 0), 0);
-    let text = 'รวมรายการที่ตรวจแล้ว ' + money(sum);
+    const sum = ocrItems.reduce((s, item) => s + (Number(item.price) || 0), 0);
+    let text = 'รวม ' + money(sum);
     if (ocrPrintedSubtotal != null && Math.abs(sum - ocrPrintedSubtotal) > 0.5) {
-      text += ' ⚠️ ไม่ตรงกับยอดในใบเสร็จ ' + money(ocrPrintedSubtotal) + ' ลองตรวจอีกครั้ง';
+      text += ' · ไม่ตรงกับใบเสร็จ (' + money(ocrPrintedSubtotal) + ') ลองเช็กอีกที';
     }
     $('receiptReviewTotal').textContent = text;
   }
@@ -1517,21 +1213,22 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
   function renderReceiptRows() {
     const rows = $('receiptRows');
     rows.replaceChildren();
-    ocrReceiptItems.forEach((item, i) => {
+    ocrItems.forEach((item, i) => {
       const wrap = el('div', 'row');
       const name = el('input', 'input');
       name.value = item.name;
-      name.setAttribute('aria-label', 'ชื่ออาหาร ' + (i + 1));
+      name.setAttribute('aria-label', 'ชื่อเมนู ' + (i + 1));
       name.addEventListener('input', () => { item.name = name.value; });
       const amount = el('input', 'input');
-      amount.type = 'number'; amount.min = '0'; amount.step = '0.01'; amount.inputMode = 'decimal';
+      amount.type = 'number';
+      amount.min = '0';
+      amount.step = '0.01';
+      amount.inputMode = 'decimal';
       amount.value = item.price;
-      amount.setAttribute('aria-label', 'ราคาอาหาร ' + (i + 1));
+      amount.setAttribute('aria-label', 'ราคา ' + (i + 1));
       amount.addEventListener('input', () => { item.price = Math.max(0, Number(amount.value) || 0); renderReceiptReviewTotal(); });
-      const remove = el('button', 'btn alt', '✕');
-      remove.type = 'button';
+      const remove = button('btn alt', '✕', () => { ocrItems.splice(i, 1); renderReceiptRows(); });
       remove.setAttribute('aria-label', 'ลบรายการ ' + (i + 1));
-      remove.onclick = () => { ocrReceiptItems.splice(i, 1); renderReceiptRows(); };
       wrap.append(name, amount, remove);
       rows.append(wrap);
     });
@@ -1540,75 +1237,55 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
 
   async function scanReceipt(file) {
     if (!file) return;
-    if (!room || !room.owner_token) { receiptStatus.textContent = 'กรุณาสร้างห้องก่อน'; return; }
+    if (!room || !room.owner_token) { receiptStatus('สร้างห้องก่อน'); return; }
     $('receiptScanReview').classList.add('hidden');
-    receiptStatus.textContent = '⏳ กำลังอ่านใบเสร็จ... รอสักครู่นะ';
+    receiptStatus('กำลังอ่านใบเสร็จ…');
     try {
       const image_data_url = await imageToJpeg(file, 2000, 0.88);
       const data = await postJSON(OCR_API, { room_code: room.room_code, owner_token: room.owner_token, image_data_url });
       const warnings = Array.isArray(data.warnings) ? data.warnings.map(String) : [];
       let unreadable = 0;
-      ocrReceiptItems = (Array.isArray(data.items) ? data.items : []).map(item => {
+      ocrItems = (Array.isArray(data.items) ? data.items : []).map(item => {
         const price = Number(item && item.total);
-        if (!Number.isFinite(price) || price < 0) unreadable++;
-        return { name: String((item && item.name) || 'เมนูใหม่'), price: Number.isFinite(price) && price >= 0 ? price : 0, eaters: [] };
+        const ok = Number.isFinite(price) && price >= 0;
+        if (!ok) unreadable++;
+        return { name: String((item && item.name) || 'เมนู'), price: ok ? price : 0 };
       });
-      if (unreadable) warnings.push(unreadable + ' รายการอ่านราคาไม่ได้ ตั้งเป็น 0 ไว้ก่อน');
-      if (!ocrReceiptItems.length) warnings.push('ไม่พบรายการอาหาร ลองถ่ายใหม่ให้ชัดขึ้น หรือพิมพ์เมนูเอง');
-      // Prefer the subtotal printed on the receipt; fall back to the OCR item total.
-      const printedRaw = data.subtotal != null ? data.subtotal : data.items_total;
-      ocrPrintedSubtotal = printedRaw != null && Number.isFinite(Number(printedRaw)) ? Number(printedRaw) : null;
-      $('receiptRestaurant').textContent = '🧾 ' + (data.restaurant || 'ใบเสร็จ');
-      $('receiptTotals').textContent = 'ยอดเมนู ' + receiptCurrency(data.items_total) +
-        ' • ยอดพิมพ์ในบิล ' + receiptCurrency(data.grand_total) +
-        ' • Service ' + receiptCurrency(data.service_charge) +
-        ' • VAT ' + receiptCurrency(data.vat);
-      $('receiptWarnings').textContent = warnings.join(' • ');
+      if (unreadable) warnings.push('อ่านราคาไม่ออก ' + unreadable + ' รายการ ใส่ 0 ไว้ก่อน');
+      if (!ocrItems.length) warnings.push('ไม่เจอรายการอาหาร ลองถ่ายใหม่ให้ชัดขึ้น หรือพิมพ์เอง');
+      const printed = data.subtotal != null ? data.subtotal : data.items_total;
+      ocrPrintedSubtotal = printed != null && Number.isFinite(Number(printed)) ? Number(printed) : null;
+      $('receiptRestaurant').textContent = data.restaurant || 'ใบเสร็จ';
+      $('receiptTotals').textContent = 'ยอดในใบเสร็จ ' + receiptMoney(data.grand_total) +
+        ' · Service ' + receiptMoney(data.service_charge) + ' · VAT ' + receiptMoney(data.vat);
+      $('receiptWarnings').textContent = warnings.join(' · ');
       renderReceiptRows();
       $('receiptScanReview').classList.remove('hidden');
-      receiptStatus.textContent = '✅ อ่านเสร็จแล้ว ตรวจชื่อและราคา แล้วกด "ใช้รายการนี้"';
-    } catch (error) {
-      receiptStatus.textContent = '⚠️ ' + ((error && error.message) || 'อ่านใบเสร็จไม่สำเร็จ ลองใหม่หรือพิมพ์เมนูเอง');
+      receiptStatus('เช็กชื่อกับราคาให้ถูก แล้วกด "ใช้รายการนี้"');
+    } catch (e) {
+      receiptStatus((e && e.message) || 'อ่านใบเสร็จไม่สำเร็จ ลองใหม่หรือพิมพ์เอง');
     } finally {
       $('receiptImage').value = '';
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Event wiring
-  // ---------------------------------------------------------------------------
   $('hostRole').onclick = async () => {
     const b = $('hostRole');
     b.disabled = true;
     try {
       const r = await api({ action: 'create-room' });
-      openRoom(normalizeRoom({
-        room_code: r.room_code, owner_token: r.owner_token, members: ['เรา', 'คนที่ 2'], items: [],
-        service: true, rate: 10, vat: true, vat_rate: 7, published: false, step: 1,
-      }));
+      openRoom(newRoom(r.room_code, r.owner_token));
     } catch (e) {
       alert(e.message);
     } finally {
       b.disabled = false;
     }
   };
-  $('resumeGuest').onclick = () => joinRoom($('resumeGuestCode').textContent);
-  $('copyOwnerLink').onclick = async () => {
-    try { await navigator.clipboard.writeText(ownerUrl(room)); $('copyOwnerLink').textContent = '✅ คัดลอกแล้ว'; }
-    catch (e) { $('copyOwnerLink').textContent = '❌ คัดลอกไม่ได้'; }
-  };
-  $('shareOwnerLink').onclick = async () => {
-    if (!navigator.share) { $('copyOwnerLink').click(); return; }
-    try {
-      await navigator.share({ title: 'ลิงก์เจ้าของห้อง ' + room.room_code + ' (ห้ามส่งต่อ)', url: ownerUrl(room) });
-    } catch (e) { /* user closed share sheet */ }
-  };
   $('guestRole').onclick = () => show('guest');
+  $('resumeGuest').onclick = () => joinRoom($('resumeGuestCode').textContent);
   document.querySelectorAll('[data-home]').forEach(b => {
     b.onclick = () => {
-      if (window.location.search || window.location.hash) {
-        try { history.replaceState(null, '', window.location.pathname); } catch (e) { /* ignore */ }
-      }
+      if (window.location.search || window.location.hash) setUrl();
       show('home');
     };
   });
@@ -1623,25 +1300,39 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     b.onclick = () => { collectTab = b.dataset.tab; renderCollect(); if (collectTab === 'status') loadCollect(); };
   });
 
+  async function copyText(target, text) {
+    const original = target.dataset.label || target.textContent;
+    target.dataset.label = original;
+    try { await navigator.clipboard.writeText(text); target.textContent = 'คัดลอกแล้ว'; }
+    catch (e) { target.textContent = 'คัดลอกไม่ได้'; }
+    setTimeout(() => { target.textContent = original; }, 2000);
+  }
   $('copy').onclick = async () => {
-    try { await navigator.clipboard.writeText(room.room_code); hostToast('📋 คัดลอกรหัสห้องแล้ว'); }
-    catch (e) { /* clipboard blocked */ }
+    try {
+      await navigator.clipboard.writeText(room.room_code);
+      $('actionHint').textContent = 'คัดลอกรหัสห้องแล้ว';
+      $('actionHint').classList.remove('hidden');
+    } catch (e) { /* clipboard blocked */ }
   };
-  const hostToast = text => { const hint = $('actionHint'); hint.textContent = text; hint.classList.remove('hidden'); };
-  $('copyLink').onclick = async () => {
-    try { await navigator.clipboard.writeText(joinUrl(room.room_code)); $('copyLink').textContent = '✅ คัดลอกแล้ว'; }
-    catch (e) { $('copyLink').textContent = '❌ คัดลอกไม่ได้'; }
-  };
+  $('copyLink').onclick = () => copyText($('copyLink'), joinUrl(room.room_code));
   $('shareLink').onclick = async () => {
     try {
-      await navigator.share({ title: 'หารหรรษา 🐸', text: 'เข้าห้อง ' + room.room_code + ' เพื่อดูยอดที่ต้องจ่าย', url: joinUrl(room.room_code) });
-    } catch (e) { /* user closed share sheet */ }
+      await navigator.share({ title: 'หารหรรษา', text: 'ห้อง ' + room.room_code + ' กดเข้ามาดูยอดของตัวเองได้เลย', url: joinUrl(room.room_code) });
+    } catch (e) { /* share sheet closed */ }
+  };
+  $('copyOwnerLink').onclick = () => copyText($('copyOwnerLink'), ownerUrl(room));
+  $('shareOwnerLink').onclick = async () => {
+    if (!navigator.share) { $('copyOwnerLink').click(); return; }
+    try {
+      await navigator.share({ title: 'ลิงก์เจ้าของห้อง ' + room.room_code + ' (ห้ามส่งต่อ)', url: ownerUrl(room) });
+    } catch (e) { /* share sheet closed */ }
   };
 
   $('plus').onclick = () => {
-    if (room.members.length >= 12) return;
+    if (room.members.length >= MAX_MEMBERS) return;
     room.members.push('คนที่ ' + (room.members.length + 1));
-    persist(); renderHost();
+    persist();
+    renderHost();
     const inputs = $('names').querySelectorAll('input');
     const last = inputs[inputs.length - 1];
     if (last) { last.focus(); last.select(); }
@@ -1650,11 +1341,12 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
   $('manualAdd').onclick = () => { $('foodName').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('foodName').focus(); };
   $('addFood').onclick = () => {
     const name = $('foodName').value.trim(), price = Number($('foodPrice').value);
-    if (!name || $('foodPrice').value === '' || !Number.isFinite(price) || price < 0) { alert('กรอกชื่อและราคาก่อนนะ'); return; }
+    if (!name || $('foodPrice').value === '' || !Number.isFinite(price) || price < 0) { alert('ใส่ชื่อเมนูกับราคาก่อน'); return; }
     room.items.push({ name, price, eaters: [] });
     $('foodName').value = '';
     $('foodPrice').value = '';
-    persist(); renderHost();
+    persist();
+    renderHost();
     $('foodName').focus();
   };
   $('foodName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('foodPrice').focus(); } });
@@ -1667,37 +1359,29 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
 
   $('receiptImage').addEventListener('change', () => scanReceipt($('receiptImage').files[0]));
   $('receiptApply').addEventListener('click', () => {
-    if (!ocrReceiptItems.length) { receiptStatus.textContent = 'ไม่มีรายการให้เพิ่ม'; return; }
-    if (room.published) { receiptStatus.textContent = 'บันทึกบิลแล้ว แก้เมนูไม่ได้'; return; }
-    // Replace the current menu. Member names are kept.
-    room.items = ocrReceiptItems.map(item => ({ name: item.name.trim() || 'เมนู', price: Math.max(0, Number(item.price) || 0), eaters: [] }));
-    persist(); renderHost();
+    if (!ocrItems.length) { receiptStatus('ไม่มีรายการให้เพิ่ม'); return; }
+    if (room.published) { receiptStatus('บันทึกบิลแล้ว แก้เมนูไม่ได้'); return; }
+    room.items = ocrItems.map(item => ({ name: item.name.trim() || 'เมนู', price: Math.max(0, Number(item.price) || 0), eaters: [] }));
+    persist();
+    renderHost();
     $('receiptScanReview').classList.add('hidden');
-    receiptStatus.textContent = '✅ เพิ่มเมนูแล้ว เช็ก Service/VAT ให้ตรงใบเสร็จ แล้วกดปุ่มด้านล่าง';
+    receiptStatus('เพิ่มเมนูแล้ว อย่าลืมเช็ก Service/VAT ให้ตรงกับใบเสร็จ');
   });
   $('clearAllFood').addEventListener('click', () => {
     if (!room || room.published || !room.items.length) return;
-    if (!window.confirm('ลบรายการอาหารทั้งหมดในห้องนี้ใช่ไหม?')) return;
+    if (!window.confirm('ลบเมนูทั้งหมดเลยไหม?')) return;
     room.items = [];
-    persist(); renderHost();
+    persist();
+    renderHost();
   });
 
-  $('v6QrFile').addEventListener('change', () => { const f = $('v6QrFile').files[0]; if (f) uploadPaymentQr(f); });
+  $('payQrFile').addEventListener('change', () => { const f = $('payQrFile').files[0]; if (f) uploadPaymentQr(f); });
 
   $('joinCode').oninput = () => { $('joinCode').value = $('joinCode').value.replace(/\D/g, '').slice(0, 8); };
   $('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('join').click(); });
   $('join').onclick = () => joinRoom($('joinCode').value.trim());
   $('slip').addEventListener('change', () => submitSlip($('slip').files[0]));
 
-  // ---------------------------------------------------------------------------
-  // Start-up
-  // ---------------------------------------------------------------------------
-  window.HanhansaMenu = Object.freeze({ classify: classifyMenu });
-  rooms = loadSavedRooms();
-  if (rooms.length) { saveRooms(); try { localStorage.removeItem(OWNER_KEY); } catch (e) { /* ignore */ } }
-  updateResume();
-
-  // Coming back to the app: refresh what the user is looking at.
   document.addEventListener('visibilitychange', () => {
     updatePolling();
     if (document.visibilityState !== 'visible') return;
@@ -1705,22 +1389,27 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #58cc71; vertica
     if (view === 'guestRoom' && guestData && currentMember()) refreshGuest().catch(() => { /* offline */ });
   });
 
+  window.HanhansaMenu = Object.freeze({ classify: classifyMenu });
+
+  rooms = loadSavedRooms();
+  if (rooms.length) {
+    writeJSON(localStorage, OWNER_LIST_KEY, rooms);
+    try { localStorage.removeItem(LEGACY_OWNER_KEY); } catch (e) { /* ignore */ }
+  }
+  renderHome();
+
   const ownerHash = new URLSearchParams(window.location.hash.slice(1));
   const linkedCode = new URLSearchParams(window.location.search).get('room');
-  let lastView = null;
-  try { lastView = JSON.parse(sessionStorage.getItem(VIEW_KEY) || 'null'); } catch (e) { /* ignore */ }
+  const lastView = readJSON(sessionStorage, VIEW_KEY, null);
 
   if (ownerHash.get('owner') && ownerHash.get('key') && ROOM_CODE_RE.test(ownerHash.get('owner'))) {
-    // Opened from the owner recovery link. Remove the key from the address bar right away.
-    try { history.replaceState(null, '', window.location.pathname); } catch (e) { /* ignore */ }
+    setUrl();
     restoreOwner(ownerHash.get('owner'), ownerHash.get('key'));
   } else if (linkedCode && ROOM_CODE_RE.test(linkedCode)) {
-    // Opened from a join QR / shared link (or a guest reloaded): go straight to that room.
     $('joinCode').value = linkedCode;
     show('guest');
     joinRoom(linkedCode);
   } else if (lastView && lastView.view === 'host' && rooms.some(r => r.room_code === lastView.code)) {
-    // The owner reloaded or iOS reloaded the tab: continue where they were.
     openRoom(rooms.find(r => r.room_code === lastView.code));
   }
 })();
