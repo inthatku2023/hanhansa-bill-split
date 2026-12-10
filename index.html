@@ -273,6 +273,14 @@ h1 { font-size: 29px; } h2 { font-size: 22px; } h3 { font-size: 19px; }
 .btn.danger { background: #fff1f1; border: 2px solid #e77a7a; border-bottom: 4px solid #c74444; color: #bc2929; }
 .btn.danger:active { transform: translateY(2px); }
 .hanhansa-vat-card { background: #f8fff8; }
+
+/* HANHANSA_V6 */
+.v6-group { font-weight: 900; font-size: 19px; padding: 14px 0 6px; color: #267e46; border-bottom: 2px solid #b9e7bf; }
+.v6-tag { display: inline-block; border-radius: 99px; padding: 4px 10px; background: #e5f9e8; color: #267e46; font-size: 14px; font-weight: 800; }
+.v6-image { text-align: center; padding: 10px 0; overflow-wrap: anywhere; }
+.v6-image img { width: auto; max-width: 220px; max-height: 240px; object-fit: contain; border-radius: 15px; }
+.v6-slip { border: 1px solid #cfe3d0; border-radius: 14px; padding: 12px; margin-top: 12px; }
+.v6-slip .btn { margin-top: 8px; }
 </style>
 </head>
 
@@ -355,7 +363,7 @@ h1 { font-size: 29px; } h2 { font-size: 22px; } h3 { font-size: 19px; }
                 <h2>💚 สรุปยอดและสถานะ</h2>
                 <div id="summary"></div><button id="refresh" class="btn alt wide">🔄 อัปเดตสถานะจาก Supabase</button>
             </div>
-            <p id="hostMessage" class="message" role="status"></p>
+            <div class="card" id="v6HostQR"><h2>📲 QR รับเงิน</h2><input id="v6QrFile" type="file" accept="image/jpeg,image/png,image/webp" class="input"><button type="button" class="btn wide" id="v6QrSave">บันทึก QR ให้เพื่อน</button><div id="v6QrPreview" class="v6-image"></div><p id="v6QrStatus" class="message" role="status"></p></div><div class="card"><h2>🧾 สลิปที่ส่งเข้ามา</h2><button id="v6ReviewRefresh" type="button" class="btn alt wide">ตรวจสอบสลิป</button><div id="v6ReviewList"></div><p class="muted">ตรวจสอบยอดและผู้รับในสลิปก่อนยืนยันการจ่าย</p></div><p id="hostMessage" class="message" role="status"></p>
         </section>
         <section id="quest" class="hidden"><button id="questBack" class="back">← กลับไปแก้เมนู</button>
             <div class="row"><b id="step"></b><span>⭐ FOOD QUEST</span></div>
@@ -385,8 +393,7 @@ h1 { font-size: 29px; } h2 { font-size: 22px; } h3 { font-size: 19px; }
             </div>
             <div class="card">
                 <h2>📲 QR รับเงิน</h2>
-                <p class="warning muted">เวอร์ชันนี้ยังไม่ส่ง QR จากผู้เปิดบิลข้ามเครื่อง กรุณาขอ QR จากผู้เปิดบิลโดยตรง
-                </p>
+                <div id="v6GuestQR" class="v6-image"><p class="muted">กำลังโหลด QR รับเงิน...</p></div>
             </div>
             <div class="card">
                 <h2>🧾 ส่งสลิป</h2><input id="slip" type="file" accept="image/jpeg,image/png,image/webp" class="input">
@@ -552,6 +559,143 @@ $('clearAllFood').addEventListener('click', () => {
   room.items = [];
   persist(); renderHost();
 });
+
+// HANHANSA_V6: food groups, QR upload, owner slip review.
+const v6DrinkRules = [
+  /ชา(?!มะลิทอด)|ชาไทย|ชานม|ชานมไข่มุก|ชาเขียว|มัทฉะ|matcha|bubble tea|milk tea|thai tea|green tea/i,
+  /กาแฟ|คาปูชิโน|ลาเต้|เอสเปรสโซ|มอคค่า|coffee|latte|espresso|cappuccino/i,
+  /น้ำเปล่า|น้ำดื่ม|น้ำแร่|น้ำแข็ง|น้ำส้ม|น้ำผลไม้|น้ำอัดลม|น้ำมะพร้าว|น้ำมะนาว|น้ำโค้ก|น้ำแดง|น้ำหวาน|น้ำผึ้งมะนาว/i,
+  /water|juice|smoothie|soda|cola|pepsi|coke|sprite|drink|beverage|lemonade|milkshake/i,
+  /เบียร์|ไวน์|beer|wine/i
+];
+function v6FoodGroup(name) {
+  const n = String(name || '').trim();
+  // Food precedence prevents "ข้าว...น้ำ..." being classified as a drink.
+  if (/ข้าว|กะเพรา|กระเพรา|ผัด|ทอด|ต้ม|แกง|ยำ|ส้มตำ|ก๋วยเตี๋ยว|ราเมง|บะหมี่|หมู|ไก่|ปลา|เนื้อ|สเต๊ก|พิซซ่า|ซูชิ|สลัด|ไข่|rice|noodle|ramen|chicken|pork|beef|pizza|salad|sushi|burger|fries/i.test(n)) return 'food';
+  return v6DrinkRules.some(rule => rule.test(n)) ? 'drink' : 'food';
+}
+function v6FoodIcon(name) {
+  const n = String(name || '').trim().toLowerCase();
+  if (/ข้าว|กะเพรา|กระเพรา|rice/.test(n)) return '🍚';
+  if (/ราเมง|ก๋วยเตี๋ยว|บะหมี่|noodle|ramen/.test(n)) return '🍜';
+  if (/ซูชิ|sushi/.test(n)) return '🍣';
+  if (/สลัด|ยำ|ส้มตำ|salad/.test(n)) return '🥗';
+  if (/พิซซ่า|pizza/.test(n)) return '🍕';
+  if (/เบอร์เกอร์|burger/.test(n)) return '🍔';
+  if (/เฟรนช์|มันฝรั่งทอด|fries/.test(n)) return '🍟';
+  if (/ไก่ทอด|fried chicken/.test(n)) return '🍗';
+  if (/เค้ก|cake|บราวนี่/.test(n)) return '🍰';
+  if (/น้ำแข็ง|ice cube/.test(n)) return '🧊';
+  if (/กาแฟ|coffee|latte|espresso/.test(n)) return '☕';
+  if (/ชานม|ชาไทย|ชาเขียว|มัทฉะ|bubble tea|milk tea|matcha/.test(n)) return '🧋';
+  if (/น้ำผลไม้|น้ำส้ม|juice|smoothie/.test(n)) return '🧃';
+  if (/น้ำเปล่า|น้ำดื่ม|water/.test(n)) return '💧';
+  if (v6FoodGroup(n) === 'drink') return '🥤';
+  return '🍽️';
+}
+function v6RenderGroups() {
+  const list = $('foodList');
+  if (!list || !room) return;
+  const nodes = [...list.children].filter(el => !el.classList.contains('v6-group'));
+  if (nodes.length !== room.items.length) return;
+  list.replaceChildren();
+  for (const [label, kind] of [['🍱 อาหาร', 'food'], ['🧋 เครื่องดื่ม', 'drink']]) {
+    const matches = room.items.map((item, i) => ({ item, node: nodes[i] })).filter(x => v6FoodGroup(x.item.name) === kind);
+    if (!matches.length) continue;
+    const heading = document.createElement('div'); heading.className = 'v6-group'; heading.textContent = label + ' (' + matches.length + ')';
+    list.append(heading);
+    matches.forEach(x => {
+      // Preserve the original delete button/event handler.
+      const node = x.node;
+      if (node.firstChild?.nodeType === Node.TEXT_NODE) node.firstChild.textContent = v6FoodIcon(x.item.name) + ' ' + x.item.name + ' · ' + money(x.item.price) + ' ';
+      list.append(node);
+    });
+  }
+}
+const v6OriginalRenderHost = renderHost;
+renderHost = function() { v6OriginalRenderHost(); v6RenderGroups(); };
+const v6OriginalRenderQuest = renderQuest;
+renderQuest = function() {
+  v6OriginalRenderQuest();
+  const item = room?.items?.[idx];
+  if (!item) return;
+  $('icon').textContent = v6FoodIcon(item.name);
+  const step = $('step');
+  if (step && !step.textContent.includes('เครื่องดื่ม') && !step.textContent.includes('อาหาร ·')) {
+    step.textContent = (v6FoodGroup(item.name) === 'drink' ? '🧋 เครื่องดื่ม · ' : '🍱 อาหาร · ') + step.textContent;
+  }
+};
+async function v6Call(action, extra = {}) {
+  if (!room?.room_code) throw Error('ไม่พบห้อง');
+  return api({ action, room_code: room.room_code, ...extra });
+}
+function v6SetImage(target, url, alt) {
+  target.replaceChildren();
+  if (!url) { target.textContent = 'ยังไม่มี QR รับเงิน'; return; }
+  const img = document.createElement('img'); img.src = url; img.alt = alt; target.append(img);
+}
+async function v6FileData(file) {
+  if (!file || !['image/jpeg','image/png','image/webp'].includes(file.type)) throw Error('ใช้ไฟล์ JPEG, PNG หรือ WEBP เท่านั้น');
+  if (file.size > 5 * 1024 * 1024) throw Error('รูปต้องไม่เกิน 5 MB');
+  return await new Promise((resolve, reject) => {
+    const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(Error('อ่านรูปไม่ได้')); reader.readAsDataURL(file);
+  });
+}
+$('v6QrSave').addEventListener('click', async () => {
+  const button = $('v6QrSave'); button.disabled = true;
+  try {
+    const image_data_url = await v6FileData($('v6QrFile').files[0]);
+    const data = await v6Call('upload-qr', { owner_token: room.owner_token, image_data_url });
+    v6SetImage($('v6QrPreview'), data.qr_url, 'QR รับเงินของผู้เปิดบิล');
+    $('v6QrStatus').textContent = '✅ บันทึก QR เรียบร้อย';
+  } catch (e) { $('v6QrStatus').textContent = '⚠️ ' + e.message; }
+  finally { button.disabled = false; }
+});
+async function v6LoadGuestQR() {
+  const target = $('v6GuestQR'); if (!target || !guestData?.room_code) return;
+  target.textContent = 'กำลังโหลด QR...';
+  try {
+    const data = await api({ action: 'get-qr', room_code: guestData.room_code });
+    v6SetImage(target, data.qr_url, 'QR รับเงินของผู้เปิดบิล');
+  } catch (e) { target.textContent = 'ไม่สามารถโหลด QR ได้'; }
+}
+const v6Join = $('join');
+if (v6Join) v6Join.addEventListener('click', () => {
+  // Original handler runs asynchronously; check after it has resolved.
+  const timer = setInterval(() => {
+    if (guestData?.room_code && !$('guestRoom').classList.contains('hidden')) { clearInterval(timer); v6LoadGuestQR(); }
+  }, 250);
+  setTimeout(() => clearInterval(timer), 8000);
+});
+async function v6ReviewSlips() {
+  const target = $('v6ReviewList'); target.replaceChildren();
+  try {
+    const data = await v6Call('owner-slips', { owner_token: room.owner_token });
+    if (!data.payments.length) { target.textContent = 'ยังไม่มีสลิปส่งเข้ามา'; return; }
+    for (const pay of data.payments) {
+      const box = document.createElement('div'); box.className = 'v6-slip';
+      const title = document.createElement('strong'); title.textContent = pay.member_name + ' · ' + money(pay.amount) + ' · ' + pay.payment_status;
+      box.append(title);
+      if (pay.slip_url) {
+        const img = document.createElement('img'); img.src = pay.slip_url; img.alt = 'สลิปจาก ' + pay.member_name;
+        img.loading = 'lazy'; img.style.display = 'block'; img.style.marginTop = '10px'; box.append(img);
+      }
+      if (pay.payment_status === 'submitted') {
+        const confirm = document.createElement('button'); confirm.type = 'button'; confirm.className = 'btn wide'; confirm.textContent = '✅ ตรวจแล้ว ยืนยันการจ่าย';
+        confirm.addEventListener('click', async () => {
+          if (!window.confirm('ตรวจสอบยอดและบัญชีผู้รับในสลิปแล้วใช่ไหม?')) return;
+          confirm.disabled = true;
+          try { await v6Call('confirm-payment', { owner_token: room.owner_token, member_id: pay.member_id }); await v6ReviewSlips(); }
+          catch (e) { alert('ยืนยันไม่สำเร็จ: ' + e.message); confirm.disabled = false; }
+        });
+        box.append(confirm);
+      }
+      target.append(box);
+    }
+  } catch (e) { target.textContent = '⚠️ ' + e.message; }
+}
+$('v6ReviewRefresh').addEventListener('click', v6ReviewSlips);
+
 })();
     </script>
 </body>
