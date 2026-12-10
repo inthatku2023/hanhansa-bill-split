@@ -1,14 +1,30 @@
-// End-to-end UI test against tests/mock-server.mjs (owner + guest on two "phones").
-// Usage: node tests/e2e.mjs <baseUrl> <path-to-jsQR.js> [screenshotDir]
+// End-to-end UI test: owner + guest on two iPhone-sized browsers.
+// Runs against tests/mock-server.mjs (started automatically) unless E2E_BASE_URL is set.
+//   npm test                         # 8-digit room codes
+//   MOCK_CODE_DIGITS=4 npm test      # 4-digit room codes
+//   E2E_SHOTS=./shots npm test       # also save screenshots
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-
-const [BASE, JSQR_PATH, SHOTS] = process.argv.slice(2);
-if (!BASE || !JSQR_PATH) { console.error('usage: node tests/e2e.mjs <baseUrl> <jsQR.js> [shotDir]'); process.exit(2); }
+const JSQR_PATH = require.resolve('jsqr/dist/jsQR.js');
+const SHOTS = process.env.E2E_SHOTS;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+
+let mock = null;
+let BASE = process.env.E2E_BASE_URL;
+if (!BASE) {
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  mock = spawn(process.execPath, [fileURLToPath(new URL('./mock-server.mjs', import.meta.url)), String(port)], { stdio: ['ignore', 'pipe', 'inherit'] });
+  await new Promise((resolve, reject) => {
+    mock.stdout.once('data', resolve);
+    mock.once('exit', code => reject(Error('mock server exited with ' + code)));
+  });
+  BASE = `http://127.0.0.1:${port}/`;
+}
 
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: SHOTS ? 2 : 1, locale: 'th-TH' };
 const log = (...a) => console.log('✔', ...a);
@@ -25,7 +41,7 @@ try {
     p.on('console', m => { if (m.type() === 'error' && !/403|Failed to load resource/.test(m.text())) errors.push(`${name} console: ${m.text()}`); });
     p.on('dialog', d => d.accept());
   }
-  const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }); };
+  const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${name}.png` }); };
 
   // ---- 1. Menu classification ----
   await owner.goto(BASE);
@@ -215,4 +231,5 @@ try {
   console.log('\nALL E2E CHECKS PASSED');
 } finally {
   await browser.close();
+  if (mock) mock.kill();
 }

@@ -1,9 +1,0 @@
-stages:
-  - validate
-validate_python:
-  image: python:3.12-slim
-  stage: validate
-  script:
-    - python -m py_compile app.py
-    - python -c "from pathlib import Path; assert Path('static/index.html').exists()"
-# Deployment job will be added after confirming Michelin-approved runner and hosting target.

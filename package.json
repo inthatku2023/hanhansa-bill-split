@@ -1,0 +1,16 @@
+{
+  "name": "hanhansa-bill-split",
+  "version": "7.0.0",
+  "private": true,
+  "description": "หารหรรษา: mobile-first restaurant bill splitting (static frontend + Supabase Edge Functions)",
+  "type": "module",
+  "scripts": {
+    "dev": "node tests/mock-server.mjs 8787",
+    "test": "node tests/e2e.mjs",
+    "test:4digit": "MOCK_CODE_DIGITS=4 node tests/e2e.mjs"
+  },
+  "devDependencies": {
+    "jsqr": "1.4.0",
+    "playwright": "1.63.0"
+  }
+}

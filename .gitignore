@@ -1,8 +1,11 @@
+# Secrets & generated config
 .env
-__pycache__/
-*.pyc
-.venv/
 .env.*
 !.env.example
-node_modules/
 config.js
+
+# Tooling
+node_modules/
+shots/
+test-results/
+.DS_Store

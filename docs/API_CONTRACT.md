@@ -1,4 +1,4 @@
-# หารหรรษา: API contract that the frontend expects (V6.1)
+# หารหรรษา: API contract expected by the frontend
 
 The frontend (`index.html`) calls **one** Edge Function, `hanhansa-api`, with
 `POST {SUPABASE_URL}/functions/v1/hanhansa-api`, headers `Content-Type: application/json`
@@ -22,7 +22,7 @@ Errors must be returned as a non-2xx response with `{ "error": "<Thai message fo
 
 `payment_status` ∈ `pending | submitted | confirmed | rejected`.
 
-## New in V6.1 frontend (backend should follow)
+## Recent frontend changes the backend should follow
 
 1. **`vat` / `vat_rate` are now sent by `save-bill`.** Previously the UI ignored the VAT
    toggle and always used 7%. The backend must compute
