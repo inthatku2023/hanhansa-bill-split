@@ -27,7 +27,7 @@
 **For the person who paid**
 - Five short steps: people, menu, who ate what, summary, collect money. The next action always sits in a bar at the bottom of the screen.
 - Several bills in one room, for when the night moves from dinner to dessert, or someone orders in. Each bill keeps its own charges and the totals are added up per person.
-- Dine-in bills take Service charge and VAT. Delivery bills (Grab, LINE MAN, foodpanda, Robinhood, ShopeeFood, …) take the delivery fee, the app's service fee and a discount code. Fees are split equally among the people who ordered; the discount comes off in proportion to what each person ordered.
+- Dine-in bills take Service charge and VAT. Delivery bills (Grab, LINE MAN, foodpanda, Robinhood, ShopeeFood, …) take the delivery fee, the app's service fee and a discount code (in baht or %). The discount is worked out as a percentage of the food total and taken off everyone's food at that same rate; the fees are split equally among the people who ordered.
 - Scan a receipt or a screenshot from a delivery app. Items, prices and charges are read on the server, and you check them before they are added, either into the current bill or as a new one.
 - Menu items get an emoji from Thai or English keywords and are grouped into food and drinks.
 - Food Quest: go through the dishes one at a time and tap who ate each one. There is an "everyone" chip, and free items are skipped.

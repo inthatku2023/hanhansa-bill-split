@@ -292,6 +292,12 @@ try {
   await owner.fill('#platformFee', '10');
   await owner.fill('#discount', '40');
   assert.equal(await owner.textContent('#billTotal'), '฿180.00');
+  assert.equal(await owner.textContent('#discountNote'), 'ลด ฿40.00 = 22.22% ของค่าอาหาร');
+  await owner.click('#discountUnit');
+  await owner.fill('#discount', '10');
+  assert.equal(await owner.textContent('#billTotal'), '฿202.00', '10% of 180 food = 18 off');
+  await owner.click('#discountUnit');
+  await owner.fill('#discount', '40');
   assert.equal(await owner.textContent('#grandLabel'), 'รวมทุกบิล');
   assert.equal(await owner.textContent('#grandTotal'), '฿674.34');
   assert.deepEqual(await owner.$$eval('#billTabs button', b => b.map(x => x.textContent)), ['🍽️ ร้านทดสอบ', '🛵 Grab', '+ เพิ่มบิล']);
@@ -311,13 +317,13 @@ try {
   assert.equal(await nowStep(owner), '4');
   assert.equal(await owner.textContent('#summary .total'), 'รวมทั้งบิล ฿674.34');
   const shares = await owner.$$eval('#summary .row', rows => rows.map(r => r.textContent));
-  assert.deepEqual(shares, ['เรา฿364.01', 'คนที่ 2฿310.33']);
-  assert.match(await owner.textContent('#summary'), /ค่าส่ง ฿30\.00 \+ ค่าบริการ ฿10\.00 − ส่วนลด ฿40\.00 = ฿180\.00/);
+  assert.deepEqual(shares, ['เรา฿362.40', 'คนที่ 2฿311.94']);
+  assert.match(await owner.textContent('#summary'), /ค่าอาหาร ฿180\.00 − ส่วนลด ฿40\.00 \(22\.22%\) \+ ค่าส่ง ฿30\.00 \+ ค่าบริการ ฿10\.00 = ฿180\.00/);
   await shot(owner, '11-two-bill-summary');
   await main(owner).click();
   await owner.waitForSelector('.tabs button.on');
   await owner.click('.tabs button[data-tab="status"]');
-  await owner.waitForFunction(() => /฿364\.01/.test(document.querySelector('#statusList').textContent));
+  await owner.waitForFunction(() => /฿362\.40/.test(document.querySelector('#statusList').textContent));
   assert.equal(await owner.$$eval('#hostMessage', e => e[0].textContent.includes('ไม่ตรง')), false, 'server agrees with the app');
   log('two bills: dine-in + Grab (delivery, app fee, code) split and saved');
 

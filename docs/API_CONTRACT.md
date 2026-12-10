@@ -31,7 +31,8 @@ A `Bill` is one receipt or one delivery order:
   kind: 'restaurant' | 'delivery', name, app,           // app: 'Grab', 'LINE MAN', ... (delivery only)
   items: [{ name, price, eaters: number[] }],           // eaters are indexes into members
   service, service_rate, vat, vat_rate,                 // dine-in only
-  delivery_fee, platform_fee, discount,                 // delivery only, in baht
+  delivery_fee, platform_fee,                           // delivery only, in baht
+  discount, discount_type: 'baht' | 'percent',          // delivery only
 }
 ```
 
@@ -45,9 +46,10 @@ are treated as one dine-in bill.
 - **Bill maths**, per bill, then summed per person and rounded half-up to satang:
   - dine-in: `share = Σ(price / eaters) × (1 + service%) × (1 + vat%)`. A rate counts as 0 when its toggle
     is `false`; no `vat` field means 7%.
-  - delivery: food shares as above with no Service/VAT (app prices include VAT). `delivery_fee + platform_fee`
-    is split equally among the people who ordered from that bill, then the `discount` comes off each person
-    in proportion to their amount so far.
+  - delivery: food shares as above with no Service/VAT (app prices include VAT). The discount (baht, or a
+    percent of the food total) becomes a percentage of the food total and comes off everyone's food at that
+    rate. `delivery_fee + platform_fee` is split equally among the people who ordered from that bill.
+    A discount larger than the food comes off the fees.
 - `save-bill` writes everything in one transaction (`save_room_bills()` in SQL) and returns `409` once saved.
   Each bill's settings and totals are kept in `rooms.bills`; `items.bill_no` links items to their bill.
   Every item needs at least one eater; the app gives free items to everyone.

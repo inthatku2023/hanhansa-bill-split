@@ -107,10 +107,12 @@ function billCalc(bill, n) {
     let payers = food.map((_, i) => i).filter(i => food[i] > 0);
     if (!payers.length) payers = [...new Set(bill.items.flatMap(f => f.eaters))];
     const fees = Number(bill.delivery_fee || 0) + Number(bill.platform_fee || 0);
-    const pre = food.map((v, i) => v + (payers.includes(i) ? fees / payers.length : 0));
-    const preTotal = sub + fees;
-    const discount = Math.min(Number(bill.discount || 0), preTotal);
-    return { total: preTotal - discount, shares: pre.map(v => (preTotal > 0 ? v - discount * v / preTotal : 0)) };
+    const asked = bill.discount_type === 'percent' ? sub * Number(bill.discount || 0) / 100 : Number(bill.discount || 0);
+    const discount = Math.min(asked, sub + fees);
+    const foodOff = Math.min(discount, sub);
+    const keep = sub > 0 ? 1 - foodOff / sub : 1;
+    const feeEach = (fees - (discount - foodOff)) / payers.length;
+    return { total: sub + fees - discount, shares: food.map((v, i) => v * keep + (payers.includes(i) ? feeEach : 0)) };
   }
   const svc = bill.service ? Number(bill.service_rate) / 100 : 0;
   const vat = bill.vat === false ? 0 : (bill.vat_rate == null ? 7 : Number(bill.vat_rate)) / 100;

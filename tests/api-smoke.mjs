@@ -98,10 +98,18 @@ try {
     ] });
   assert.equal(s3.grand_total, 674.34);
   const j3 = await ok({ action: 'join-room', room_code: room3.room_code });
-  assert.deepEqual(j3.members.map(m => Number(m.amount_to_pay)), [364.01, 310.33]);
+  assert.deepEqual(j3.members.map(m => Number(m.amount_to_pay)), [362.40, 311.94]);
+  const room4 = await ok({ action: 'create-room' }, 201);
+  created.push(room4.room_code);
+  const s4 = await ok({ action: 'save-bill', room_code: room4.room_code, owner_token: room4.owner_token, members: ['a', 'b'],
+    bills: [{ kind: 'delivery', delivery_fee: 20, discount: 10, discount_type: 'percent', items: [
+      { name: 'x', price: 150, eaters: [0] }, { name: 'y', price: 50, eaters: [1] }] }] });
+  assert.equal(s4.grand_total, 200);
+  const j4 = await ok({ action: 'join-room', room_code: room4.room_code });
+  assert.deepEqual(j4.members.map(m => Number(m.amount_to_pay)), [145, 55]);
   const emptyBill = await api({ action: 'save-bill', room_code: room.room_code, owner_token: room.owner_token, members: ['a'], bills: [{ kind: 'delivery', items: [] }] });
   assert.equal(emptyBill.status, 400);
-  console.log('✔ two bills (dine-in + delivery with fees and a code) split correctly');
+  console.log('✔ two bills split correctly; delivery discount in baht and in %');
 
   // owner checks
   const bad = await api({ action: 'owner-slips', room_code: room.room_code, owner_token: 'x'.repeat(40) });

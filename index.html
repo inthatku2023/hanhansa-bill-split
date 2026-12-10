@@ -103,6 +103,8 @@
         .app-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
         .app-chips .chip { margin: 0; min-height: 38px; padding: 6px 12px; font-size: 15px; }
         #billName { margin-bottom: 10px; }
+        .unit { min-width: 40px; padding: 4px 8px; border: 2px solid #a9e5b5; border-radius: 10px; background: #e6f9e9; color: #268d45; font: inherit; font-weight: 850; }
+        #discountNote { margin: -2px 0 6px; color: #317c45; }
         .review { margin: 12px 0; padding: 12px; border: 2px dashed #b9e7bf; border-radius: 16px; }
         .review h3 { margin-top: 0; }
         .bill-line { margin: 4px 0; color: #5d7363; font-size: 14px; }
@@ -236,8 +238,9 @@
                     <div class="charges hidden" id="deliveryCharges">
                         <div class="row"><label for="deliveryFee">ค่าส่ง</label><span>฿ <input type="number" id="deliveryFee" min="0" step="0.01" inputmode="decimal" placeholder="0"></span></div>
                         <div class="row"><label for="platformFee">ค่าบริการในแอป</label><span>฿ <input type="number" id="platformFee" min="0" step="0.01" inputmode="decimal" placeholder="0"></span></div>
-                        <div class="row"><label for="discount">ส่วนลด / โค้ด</label><span>−฿ <input type="number" id="discount" min="0" step="0.01" inputmode="decimal" placeholder="0"></span></div>
-                        <p class="muted">ราคาอาหารในแอปรวม VAT แล้ว ค่าส่งกับค่าบริการหารเท่ากันทุกคนที่สั่ง ส่วนลดหักตามสัดส่วนยอดของแต่ละคน</p>
+                        <div class="row"><label for="discount">ส่วนลด / โค้ด</label><span><button type="button" id="discountUnit" class="unit" aria-label="สลับบาทกับเปอร์เซ็นต์">฿</button> <input type="number" id="discount" min="0" step="0.01" inputmode="decimal" placeholder="0"></span></div>
+                        <p id="discountNote" class="muted hidden"></p>
+                        <p class="muted">ส่วนลดคิดเป็น % ของค่าอาหารรวม แล้วหักทุกคน % เท่ากัน ค่าส่งกับค่าบริการหารเท่ากันทุกคนที่สั่ง ได้ส่งฟรีให้ใส่ค่าส่ง 0</p>
                     </div>
                     <div class="charges totals">
                         <div class="grand hidden" id="billTotalRow"><span>รวมบิลนี้</span><span id="billTotal"></span></div>
@@ -390,6 +393,7 @@
     const n = Number(value);
     return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : fallback;
   };
+  const pct = n => (Math.round(n * 100) / 100).toLocaleString('th-TH', { maximumFractionDigits: 2 }) + '%';
   const clampFee = value => {
     const n = Number(value);
     return Number.isFinite(n) ? Math.max(0, Math.min(100000, round2(n))) : 0;
@@ -585,7 +589,7 @@
   const newBill = (kind = 'restaurant') => ({
     kind, name: '', app: '', items: [],
     service: true, rate: 10, vat: true, vat_rate: 7,
-    delivery_fee: 0, platform_fee: 0, discount: 0,
+    delivery_fee: 0, platform_fee: 0, discount: 0, discount_type: 'baht',
   });
 
   function normalizeBill(b, memberCount) {
@@ -603,7 +607,8 @@
     bill.vat_rate = clampRate(bill.vat_rate, 7);
     bill.delivery_fee = clampFee(bill.delivery_fee);
     bill.platform_fee = clampFee(bill.platform_fee);
-    bill.discount = clampFee(bill.discount);
+    bill.discount_type = bill.discount_type === 'percent' ? 'percent' : 'baht';
+    bill.discount = bill.discount_type === 'percent' ? clampRate(bill.discount, 0) : clampFee(bill.discount);
     return bill;
   }
 
@@ -723,10 +728,11 @@
   }
   const unassignedItems = () => questOrder().filter(e => !e.item.eaters.length);
 
-  // Must match saveBill() in supabase/functions/hanhansa-api.
+  // Must match billCalc() in supabase/functions/hanhansa-api.
   // Dine-in: each share × (1 + service) × (1 + VAT).
-  // Delivery: delivery and app fees split equally among the people who ordered,
-  // then the discount comes off in proportion to each person's amount.
+  // Delivery: the discount is a percentage of the food total and comes off everyone's
+  // food by that same percentage; delivery and app fees are split equally among the
+  // people who ordered. A discount bigger than the food comes off the fees.
   function billCalc(bill, n) {
     const food = Array(n).fill(0);
     let sub = 0;
@@ -741,11 +747,13 @@
       if (!payers.length) payers = [...new Set(bill.items.flatMap(f => f.eaters))];
       if (!payers.length) payers = food.map((_, i) => i);
       const fees = bill.delivery_fee + bill.platform_fee;
-      const pre = food.map((v, i) => v + (payers.includes(i) ? fees / payers.length : 0));
-      const preTotal = sub + fees;
-      const discount = Math.min(bill.discount, preTotal);
-      const shares = pre.map(v => (preTotal > 0 ? v - discount * v / preTotal : 0));
-      return { sub, fees, discount, service: 0, vat: 0, total: preTotal - discount, shares };
+      const asked = bill.discount_type === 'percent' ? sub * bill.discount / 100 : bill.discount;
+      const discount = Math.min(asked, sub + fees);
+      const foodOff = Math.min(discount, sub);
+      const keep = sub > 0 ? 1 - foodOff / sub : 1;
+      const feeEach = (fees - (discount - foodOff)) / payers.length;
+      const shares = food.map((v, i) => v * keep + (payers.includes(i) ? feeEach : 0));
+      return { sub, fees, discount, discountPct: sub > 0 ? foodOff / sub * 100 : 0, service: 0, vat: 0, total: sub + fees - discount, shares };
     }
     const s = bill.service ? bill.rate / 100 : 0, v = bill.vat ? bill.vat_rate / 100 : 0;
     const mult = (1 + s) * (1 + v);
@@ -911,6 +919,8 @@
     $('deliveryFee').value = bill.delivery_fee || '';
     $('platformFee').value = bill.platform_fee || '';
     $('discount').value = bill.discount || '';
+    $('discountUnit').textContent = bill.discount_type === 'percent' ? '%' : '฿';
+    $('discount').max = bill.discount_type === 'percent' ? '100' : '';
     renderFoodList();
     renderTotals();
     const many = room.bills.length > 1;
@@ -972,6 +982,10 @@
     $('billTotal').textContent = money(c.bills[room.billIdx].total);
     $('grandLabel').textContent = many ? 'รวมทุกบิล' : 'รวมทั้งบิล';
     $('grandTotal').textContent = money(c.total);
+    const bc = c.bills[room.billIdx], bill = currentBill();
+    const showPct = bill.kind === 'delivery' && bc.discount > 0;
+    $('discountNote').classList.toggle('hidden', !showPct);
+    if (showPct) $('discountNote').textContent = 'ลด ' + money(bc.discount) + ' = ' + pct(bc.discountPct) + ' ของค่าอาหาร';
   }
 
   function renderFoodList() {
@@ -1036,11 +1050,10 @@
 
   function billBreakdown(bill, c) {
     if (bill.kind === 'delivery') {
-      const parts = ['ค่าอาหาร ' + money(c.sub)];
-      if (bill.delivery_fee) parts.push('ค่าส่ง ' + money(bill.delivery_fee));
-      if (bill.platform_fee) parts.push('ค่าบริการ ' + money(bill.platform_fee));
-      let text = parts.join(' + ');
-      if (c.discount) text += ' − ส่วนลด ' + money(c.discount);
+      let text = 'ค่าอาหาร ' + money(c.sub);
+      if (c.discount) text += ' − ส่วนลด ' + money(c.discount) + ' (' + pct(c.discountPct) + ')';
+      if (bill.delivery_fee) text += ' + ค่าส่ง ' + money(bill.delivery_fee);
+      if (bill.platform_fee) text += ' + ค่าบริการ ' + money(bill.platform_fee);
       return text;
     }
     const extras = [];
@@ -1084,7 +1097,7 @@
         bills: room.bills.filter(b => b.items.length).map(b => ({
           name: b.name, kind: b.kind, app: b.app, items: b.items,
           service: b.service, service_rate: b.rate, vat: b.vat, vat_rate: b.vat_rate,
-          delivery_fee: b.delivery_fee, platform_fee: b.platform_fee, discount: b.discount,
+          delivery_fee: b.delivery_fee, platform_fee: b.platform_fee, discount: b.discount, discount_type: b.discount_type,
         })),
       });
       room.published = true;
@@ -1522,7 +1535,7 @@
     if (bill.kind === 'delivery') {
       if (ocrMeta.delivery_fee != null) bill.delivery_fee = clampFee(ocrMeta.delivery_fee);
       if (ocrMeta.platform_fee != null) bill.platform_fee = clampFee(ocrMeta.platform_fee);
-      if (ocrMeta.discount != null) bill.discount = clampFee(ocrMeta.discount);
+      if (ocrMeta.discount != null) { bill.discount_type = 'baht'; bill.discount = clampFee(ocrMeta.discount); }
     }
     persist();
     renderHost();
@@ -1631,9 +1644,23 @@
   $('rate').oninput = () => { currentBill().rate = clampRate($('rate').value || 0, 0); chargesChanged(); };
   $('vat').onchange = () => { const b = currentBill(); b.vat = $('vat').checked; $('vatRate').disabled = !b.vat; chargesChanged(); };
   $('vatRate').oninput = () => { currentBill().vat_rate = clampRate($('vatRate').value || 0, 0); chargesChanged(); };
-  [['deliveryFee', 'delivery_fee'], ['platformFee', 'platform_fee'], ['discount', 'discount']].forEach(([id, key]) => {
+  [['deliveryFee', 'delivery_fee'], ['platformFee', 'platform_fee']].forEach(([id, key]) => {
     $(id).oninput = () => { currentBill()[key] = clampFee($(id).value || 0); chargesChanged(); };
   });
+  $('discount').oninput = () => {
+    const bill = currentBill();
+    bill.discount = bill.discount_type === 'percent' ? clampRate($('discount').value || 0, 0) : clampFee($('discount').value || 0);
+    chargesChanged();
+  };
+  $('discountUnit').onclick = () => {
+    const bill = currentBill();
+    bill.discount_type = bill.discount_type === 'percent' ? 'baht' : 'percent';
+    bill.discount = 0;
+    persist();
+    renderMenu();
+    renderHostActions();
+    $('discount').focus();
+  };
 
   $('receiptImage').addEventListener('change', () => scanReceipt($('receiptImage').files[0]));
   $('receiptApply').addEventListener('click', () => applyReceipt(false));

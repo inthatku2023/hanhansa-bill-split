@@ -133,7 +133,8 @@ const fee = (value: unknown, label: string) => {
 type Item = { name: string, total: number, eaters: number[], share: number }
 type Bill = {
   kind: 'restaurant' | 'delivery', name: string, app: string, items: Item[],
-  serviceRate: number, vatRate: number, deliveryFee: number, platformFee: number, discount: number,
+  serviceRate: number, vatRate: number, deliveryFee: number, platformFee: number,
+  discount: number, discountType: 'baht' | 'percent',
 }
 
 function parseBill(raw: any, memberCount: number): Bill {
@@ -148,6 +149,7 @@ function parseBill(raw: any, memberCount: number): Bill {
     throw new UserError('ยังมีเมนูที่ไม่ได้เลือกคนกิน')
   }
   const kind = raw?.kind === 'delivery' ? 'delivery' : 'restaurant'
+  const discountType = raw?.discount_type === 'percent' ? 'percent' : 'baht'
   return {
     kind,
     name: String(raw?.name || '').trim().slice(0, 60),
@@ -157,14 +159,16 @@ function parseBill(raw: any, memberCount: number): Bill {
     vatRate: kind === 'restaurant' ? rate(raw?.vat, raw?.vat_rate, 7) : 0,
     deliveryFee: kind === 'delivery' ? fee(raw?.delivery_fee, 'ค่าส่ง') : 0,
     platformFee: kind === 'delivery' ? fee(raw?.platform_fee, 'ค่าบริการ') : 0,
-    discount: kind === 'delivery' ? fee(raw?.discount, 'ส่วนลด') : 0,
+    discount: kind !== 'delivery' ? 0 : discountType === 'percent' ? rate(true, raw?.discount ?? 0, 0) : fee(raw?.discount, 'ส่วนลด'),
+    discountType,
   }
 }
 
 // Must match billCalc() in index.html.
 // Dine-in: each share × (1 + service) × (1 + VAT).
-// Delivery: delivery and app fees split equally among the people who ordered,
-// then the discount comes off in proportion to each person's amount.
+// Delivery: the discount is a percentage of the food total and comes off everyone's
+// food by that same percentage; delivery and app fees are split equally among the
+// people who ordered. A discount bigger than the food comes off the fees.
 function billCalc(bill: Bill, n: number) {
   const food = Array(n).fill(0)
   let sub = 0
@@ -176,11 +180,13 @@ function billCalc(bill: Bill, n: number) {
     let payers = food.map((_, i) => i).filter(i => food[i] > 0)
     if (!payers.length) payers = [...new Set(bill.items.flatMap(x => x.eaters))]
     const fees = bill.deliveryFee + bill.platformFee
-    const pre = food.map((v, i) => v + (payers.includes(i) ? fees / payers.length : 0))
-    const preTotal = sub + fees
-    const discount = Math.min(bill.discount, preTotal)
-    const shares = pre.map(v => (preTotal > 0 ? v - discount * v / preTotal : 0))
-    return { sub, service: 0, vat: 0, fees, discount, total: preTotal - discount, shares }
+    const asked = bill.discountType === 'percent' ? sub * bill.discount / 100 : bill.discount
+    const discount = Math.min(asked, sub + fees)
+    const foodOff = Math.min(discount, sub)
+    const keep = sub > 0 ? 1 - foodOff / sub : 1
+    const feeEach = (fees - (discount - foodOff)) / payers.length
+    const shares = food.map((v, i) => v * keep + (payers.includes(i) ? feeEach : 0))
+    return { sub, service: 0, vat: 0, fees, discount, total: sub + fees - discount, shares }
   }
   const s = bill.serviceRate / 100, v = bill.vatRate / 100
   const mult = (1 + s) * (1 + v)
@@ -213,6 +219,7 @@ async function saveBill(room: any, body: any) {
       kind: b.kind, name: b.name, app: b.app,
       service_rate: b.serviceRate, vat_rate: b.vatRate,
       delivery_fee: b.deliveryFee, platform_fee: b.platformFee, discount: round2(results[i].discount),
+      discount_input: b.discount, discount_type: b.discountType,
       subtotal: round2(results[i].sub), total: round2(results[i].total),
     })),
     p_subtotal: round2(sum(r => r.sub)),
