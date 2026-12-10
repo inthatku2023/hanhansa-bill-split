@@ -84,6 +84,25 @@ try {
   assert.equal(s2.grand_total, 117.7);
   console.log('✔ VAT defaults to 7% when the client sends no VAT fields');
 
+  // two bills: dine-in + delivery with fees and a discount
+  const room3 = await ok({ action: 'create-room' }, 201);
+  created.push(room3.room_code);
+  const s3 = await ok({ action: 'save-bill', room_code: room3.room_code, owner_token: room3.owner_token,
+    members: ['เรา', 'คนที่ 2'],
+    bills: [
+      { kind: 'restaurant', name: 'ร้านทดสอบ', service: true, service_rate: 10, vat: true, vat_rate: 7, items: [
+        { name: 'ข้าวผัดกุ้ง', price: 120, eaters: [0] }, { name: 'ชานมไข่มุก', price: 130, eaters: [1] },
+        { name: 'ชาบูหมู', price: 170, eaters: [0, 1] }] },
+      { kind: 'delivery', name: 'Grab', app: 'Grab', delivery_fee: 30, platform_fee: 10, discount: 40, items: [
+        { name: 'ส้มตำ', price: 80, eaters: [0] }, { name: 'ไก่ทอด', price: 100, eaters: [0, 1] }] },
+    ] });
+  assert.equal(s3.grand_total, 674.34);
+  const j3 = await ok({ action: 'join-room', room_code: room3.room_code });
+  assert.deepEqual(j3.members.map(m => Number(m.amount_to_pay)), [364.01, 310.33]);
+  const emptyBill = await api({ action: 'save-bill', room_code: room.room_code, owner_token: room.owner_token, members: ['a'], bills: [{ kind: 'delivery', items: [] }] });
+  assert.equal(emptyBill.status, 400);
+  console.log('✔ two bills (dine-in + delivery with fees and a code) split correctly');
+
   // owner checks
   const bad = await api({ action: 'owner-slips', room_code: room.room_code, owner_token: 'x'.repeat(40) });
   assert.equal(bad.status, 403); assert.ok(isThai(bad.data.error));
@@ -133,7 +152,8 @@ try {
     const read = await call(OCR_URL, { ...owner, image_data_url: process.env.OCR_IMAGE || png(40, 40, [255, 255, 255]) });
     assert.equal(read.status, 200, JSON.stringify(read.data));
     assert.ok(Array.isArray(read.data.items));
-    console.log('✔ OCR reachable; items read:', read.data.items.map(i => `${i.name} ${i.total}`).join(', ') || '(none)');
+    console.log('✔ OCR reachable; items read:', read.data.items.map(i => `${i.name} ${i.total}`).join(', ') || '(none)',
+      '| delivery', read.data.delivery_fee, 'app fee', read.data.platform_fee, 'discount', read.data.discount);
   }
   console.log('\nALL API CHECKS PASSED');
 } finally {

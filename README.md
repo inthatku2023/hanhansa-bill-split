@@ -26,10 +26,12 @@
 
 **For the person who paid**
 - Five short steps: people, menu, who ate what, summary, collect money. The next action always sits in a bar at the bottom of the screen.
-- Scan the receipt with the camera. Items, prices, service charge and VAT are read on the server, and you check them before they are added.
+- Several bills in one room, for when the night moves from dinner to dessert, or someone orders in. Each bill keeps its own charges and the totals are added up per person.
+- Dine-in bills take Service charge and VAT. Delivery bills (Grab, LINE MAN, foodpanda, Robinhood, ShopeeFood, …) take the delivery fee, the app's service fee and a discount code. Fees are split equally among the people who ordered; the discount comes off in proportion to what each person ordered.
+- Scan a receipt or a screenshot from a delivery app. Items, prices and charges are read on the server, and you check them before they are added, either into the current bill or as a new one.
 - Menu items get an emoji from Thai or English keywords and are grouped into food and drinks.
 - Food Quest: go through the dishes one at a time and tap who ate each one. There is an "everyone" chip, and free items are skipped.
-- Service charge (10%) and VAT (7%) are on by default and can be turned off or changed.
+- Service charge (10%) and VAT (7%) are on by default for dine-in bills and can be turned off or changed.
 - Upload your PromptPay or bank QR, let friends scan the room QR, then check each slip and confirm the payment.
 
 **For everyone else**
@@ -182,6 +184,7 @@ These tests never touch the real Supabase project; `npm run test:api` is the one
 - [x] Owner can reject a slip; one slip per person, locked once confirmed
 - [x] `save-bill` runs in one transaction and refuses a second save
 - [ ] Remove photos of expired rooms from storage
+- [x] Several bills per room; delivery bills with fees and discount codes
 - [ ] Let the owner edit a bill after saving it
 
 ## Acknowledgements

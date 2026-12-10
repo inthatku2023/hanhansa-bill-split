@@ -1,4 +1,4 @@
-// hanhansa-ocr: reads a receipt photo with a vision LLM behind an OpenAI-compatible
+// hanhansa-ocr: reads a receipt photo or delivery-app screenshot with a vision LLM behind an OpenAI-compatible
 // gateway. Only the room owner may call it. The gateway key never leaves the server.
 // Secrets: GVT_ENDPOINT, GVT_API_KEY, AICP_OPENAI_DEPLOYMENT, AICP_API_VERSION, and optionally
 // AICP_REASONING_EFFORT and GVT_KEY_HEADER (a second header the gateway reads the key from).
@@ -26,9 +26,12 @@ const numberOrNull = (v: unknown): number | null => {
   return Number.isFinite(n) && n >= 0 && n <= 10_000_000 ? n : null
 }
 
-const prompt = `Read the attached Thai or English restaurant receipt. Return valid JSON only, no markdown:
-{"restaurant":null,"date":null,"items":[{"name":"string","qty":1,"unit_price":0,"total":0}],"subtotal":null,"service_charge":null,"vat":null,"discount":null,"grand_total":null,"currency":"THB"}
-Keep menu names as printed. Numbers only (no commas/currency symbols). Do not invent menu items or values. Ignore total/tax/discount rows when extracting items. Use null when missing. If unreadable return items []. JSON only.`
+const prompt = `Read the attached restaurant receipt or food-delivery order (Grab, LINE MAN, foodpanda, Robinhood, ShopeeFood, ...), in Thai or English. Return valid JSON only, no markdown:
+{"restaurant":null,"date":null,"items":[{"name":"string","qty":1,"unit_price":0,"total":0}],"subtotal":null,"service_charge":null,"vat":null,"delivery_fee":null,"platform_fee":null,"discount":null,"grand_total":null,"currency":"THB"}
+Keep menu names as printed. Numbers only (no commas/currency symbols). Do not invent menu items or values.
+Items are food and drink lines only: never put totals, tax, fees or discounts in items.
+delivery_fee is the delivery charge. platform_fee is any app service, small-order or packaging fee. discount is the sum of all discounts, promo codes and vouchers, as a positive number.
+Use null when missing. If unreadable return items []. JSON only.`
 
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
@@ -119,17 +122,19 @@ Deno.serve(async req => {
     const subtotal = numberOrNull(parsed.subtotal)
     const service = numberOrNull(parsed.service_charge)
     const vat = numberOrNull(parsed.vat)
+    const deliveryFee = numberOrNull(parsed.delivery_fee)
+    const platformFee = numberOrNull(parsed.platform_fee)
     const discount = numberOrNull(parsed.discount)
     const grand = numberOrNull(parsed.grand_total)
     const itemsTotal = items.reduce((sum: number, item: any) => sum + item.total, 0)
-    const expected = itemsTotal + (service ?? 0) + (vat ?? 0) - (discount ?? 0)
+    const expected = itemsTotal + (service ?? 0) + (vat ?? 0) + (deliveryFee ?? 0) + (platformFee ?? 0) - (discount ?? 0)
     const warnings: string[] = []
     if (subtotal !== null && Math.abs(itemsTotal - subtotal) > 1.01) warnings.push('ราคารวมเมนูไม่ตรงกับยอดก่อน Service/VAT')
     if (grand !== null && Math.abs(expected - grand) > 1.01) warnings.push('ยอดสุทธิไม่ตรงกับใบเสร็จ')
     return respond({
       restaurant: typeof parsed.restaurant === 'string' ? parsed.restaurant.slice(0, 150) : null,
       date: parsed.date ?? null,
-      items, subtotal, service_charge: service, vat, discount, grand_total: grand,
+      items, subtotal, service_charge: service, vat, delivery_fee: deliveryFee, platform_fee: platformFee, discount, grand_total: grand,
       items_total: Math.round(itemsTotal * 100) / 100,
       warnings,
     })

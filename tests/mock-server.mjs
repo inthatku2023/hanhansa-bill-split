@@ -43,17 +43,16 @@ const actions = {
   'save-bill'(body, room) {
     owner(body, room);
     if (room.published) return [409, { error: 'ห้องนี้บันทึกบิลไปแล้ว' }];
-    const svc = body.service ? Number(body.service_rate) / 100 : 0;
-    const vat = body.vat === false ? 0 : (body.vat_rate == null ? 7 : Number(body.vat_rate)) / 100;
-    const mult = (1 + svc) * (1 + vat);
+    const n = body.members.length;
+    const bills = (Array.isArray(body.bills) ? body.bills
+      : [{ kind: 'restaurant', items: body.items, service: body.service, service_rate: body.service_rate, vat: body.vat, vat_rate: body.vat_rate }])
+      .map(b => billCalc(b, n));
     room.members = body.members.map((name, i) => ({
-      id: randomUUID(), name,
-      amount: round2(body.items.reduce((s, f) => s + (f.eaters.includes(i) ? f.price / f.eaters.length : 0), 0) * mult),
-      status: 'pending',
+      id: randomUUID(), name, amount: round2(bills.reduce((t, c) => t + c.shares[i], 0)), status: 'pending',
     }));
-    room.grand_total = round2(body.items.reduce((s, f) => s + f.price, 0) * mult);
+    room.grand_total = round2(bills.reduce((t, c) => t + c.total, 0));
     room.published = true;
-    return [200, { room_code: room.code }];
+    return [200, { saved: true, room_code: room.code, grand_total: room.grand_total }];
   },
   'join-room'(body, room) {
     return actions.status(body, room);
@@ -95,6 +94,29 @@ const actions = {
     }];
   },
 };
+
+// Same maths as billCalc() in supabase/functions/hanhansa-api/index.ts.
+function billCalc(bill, n) {
+  const food = Array(n).fill(0);
+  let sub = 0;
+  for (const f of bill.items) {
+    sub += Number(f.price);
+    for (const i of f.eaters) food[i] += Number(f.price) / f.eaters.length;
+  }
+  if (bill.kind === 'delivery') {
+    let payers = food.map((_, i) => i).filter(i => food[i] > 0);
+    if (!payers.length) payers = [...new Set(bill.items.flatMap(f => f.eaters))];
+    const fees = Number(bill.delivery_fee || 0) + Number(bill.platform_fee || 0);
+    const pre = food.map((v, i) => v + (payers.includes(i) ? fees / payers.length : 0));
+    const preTotal = sub + fees;
+    const discount = Math.min(Number(bill.discount || 0), preTotal);
+    return { total: preTotal - discount, shares: pre.map(v => (preTotal > 0 ? v - discount * v / preTotal : 0)) };
+  }
+  const svc = bill.service ? Number(bill.service_rate) / 100 : 0;
+  const vat = bill.vat === false ? 0 : (bill.vat_rate == null ? 7 : Number(bill.vat_rate)) / 100;
+  const mult = (1 + svc) * (1 + vat);
+  return { total: sub * mult, shares: food.map(x => x * mult) };
+}
 
 function owner(body, room) {
   if (body.owner_token !== room.token) throw Object.assign(Error('ไม่มีสิทธิ์ทำรายการนี้ ต้องเป็นคนเปิดบิล'), { status: 403 });
@@ -140,6 +162,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/functions/v1/hanhansa-ocr') {
       return send(res, 200, {
         restaurant: 'ร้านทดสอบ', items_total: 420, subtotal: 420, grand_total: 494.34, service_charge: 42, vat: 32.34,
+        delivery_fee: null, platform_fee: null, discount: null,
         items: [{ name: 'ข้าวผัดกุ้ง', qty: 1, total: 120 }, { name: 'ชานมไข่มุก', qty: 2, total: 130 }, { name: 'ชาบูหมู', qty: 1, total: 170 }],
         warnings: [],
       });

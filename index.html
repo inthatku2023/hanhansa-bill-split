@@ -25,7 +25,7 @@
         input[type=checkbox] { width: 24px; height: 24px; margin-right: 6px; vertical-align: middle; accent-color: #58cc71; }
         button:focus-visible, input:focus-visible, label:focus-visible { outline: 3px solid #f8cf57; }
 
-        .hidden { display: none; }
+        .hidden { display: none !important; }
         .visually-hidden { position: absolute !important; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
         .center { text-align: center; }
         .muted, .message, .warning { font-size: 14px; line-height: 1.55; }
@@ -93,7 +93,21 @@
         .charges { margin-top: 14px; padding: 4px 12px 10px; border: 2px solid #dff0dc; border-radius: 16px; background: #f4fbf3; }
         .charges .row { margin: 8px 0; }
         .charges input[type=number] { width: 84px; }
-        .grand { display: flex; justify-content: space-between; margin-top: 4px; padding-top: 10px; border-top: 2px dashed #cfe3d0; font-size: 19px; font-weight: 900; }
+        .charges.totals { padding-top: 8px; }
+        .charges input[type=number] { text-align: right; }
+        .bill-tabs { display: flex; gap: 6px; margin: 0 -16px 4px; padding: 0 16px 4px; overflow-x: auto; scrollbar-width: none; }
+        .bill-tabs .chip { flex: 0 0 auto; margin: 0; white-space: nowrap; }
+        .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; padding: 5px; border-radius: 16px; background: #eef3ec; }
+        .seg button { padding: 10px 4px; border: 0; border-radius: 12px; background: transparent; color: #5d7363; font: inherit; font-size: 16px; font-weight: 800; }
+        .seg button.on { background: #fff; color: #1f8a43; box-shadow: 0 2px #dbe8d8; }
+        .app-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .app-chips .chip { margin: 0; min-height: 38px; padding: 6px 12px; font-size: 15px; }
+        #billName { margin-bottom: 10px; }
+        .review { margin: 12px 0; padding: 12px; border: 2px dashed #b9e7bf; border-radius: 16px; }
+        .review h3 { margin-top: 0; }
+        .bill-line { margin: 4px 0; color: #5d7363; font-size: 14px; }
+        .grand { display: flex; justify-content: space-between; margin: 2px 0; font-size: 19px; font-weight: 900; }
+        .grand + .grand { padding-top: 6px; border-top: 2px dashed #cfe3d0; }
 
         .progress { height: 9px; margin: 15px 0; overflow: hidden; border-radius: 10px; background: #e4eae0; }
         .progress div { height: 100%; background: #58cc71; transition: width .2s; }
@@ -183,32 +197,51 @@
 
             <div class="step hidden" data-step="2">
                 <h2 class="step-title">กินอะไรไปบ้าง</h2>
-                <p class="step-sub">ถ่ายใบเสร็จ หรือพิมพ์เมนูเองก็ได้</p>
-                <div class="big-choice">
-                    <label class="btn" for="receiptImage">📸 ถ่ายใบเสร็จ</label>
-                    <button id="manualAdd" type="button" class="btn alt">✍️ พิมพ์เอง</button>
-                </div>
-                <input class="visually-hidden" id="receiptImage" type="file" accept="image/*" capture="environment" tabindex="-1">
-                <p class="message" id="receiptScanStatus" role="status"></p>
-                <div id="receiptScanReview" class="card hidden">
-                    <h3 id="receiptRestaurant"></h3>
-                    <p class="muted" id="receiptTotals"></p>
-                    <p class="warning" id="receiptWarnings"></p>
-                    <div id="receiptRows"></div>
-                    <p class="muted" id="receiptReviewTotal"></p>
-                    <button type="button" class="btn wide" id="receiptApply">ใช้รายการนี้</button>
-                </div>
+                <p class="step-sub">มีหลายบิลก็เพิ่มได้ ทั้งกินที่ร้านและสั่งเดลิเวอรี ยอดจะรวมให้เอง</p>
+                <div id="billTabs" class="bill-tabs"></div>
                 <div class="card">
+                    <div class="seg" id="billKind">
+                        <button type="button" data-kind="restaurant">🍽️ กินที่ร้าน</button>
+                        <button type="button" data-kind="delivery">🛵 เดลิเวอรี</button>
+                    </div>
+                    <div id="deliveryApps" class="app-chips hidden"></div>
+                    <input id="billName" class="input" placeholder="ชื่อร้าน (ไม่ใส่ก็ได้)" maxlength="60" enterkeyhint="done">
+                    <div class="big-choice">
+                        <label class="btn" for="receiptImage" id="scanLabel">📸 ถ่ายใบเสร็จ</label>
+                        <button id="manualAdd" type="button" class="btn alt">✍️ พิมพ์เอง</button>
+                    </div>
+                    <input class="visually-hidden" id="receiptImage" type="file" accept="image/*" tabindex="-1">
+                    <p class="message" id="receiptScanStatus" role="status"></p>
+                    <div id="receiptScanReview" class="review hidden">
+                        <h3 id="receiptRestaurant"></h3>
+                        <p class="muted" id="receiptTotals"></p>
+                        <p class="warning" id="receiptWarnings"></p>
+                        <div id="receiptRows"></div>
+                        <p class="muted" id="receiptReviewTotal"></p>
+                        <div class="two" id="receiptActions">
+                            <button type="button" class="btn alt" id="receiptApply">ใช้รายการนี้</button>
+                            <button type="button" class="btn" id="receiptApplyNew">เพิ่มเป็นบิลใหม่</button>
+                        </div>
+                    </div>
                     <div class="row">
                         <input id="foodName" class="input" placeholder="ชื่อเมนู" enterkeyhint="next">
                         <input id="foodPrice" class="input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="ราคา" enterkeyhint="done">
                     </div>
                     <button id="addFood" type="button" class="btn alt wide">+ เพิ่มเมนู</button>
                     <div id="foodList"></div>
-                    <div class="charges">
+                    <div class="charges" id="restaurantCharges">
                         <div class="row"><label><input type="checkbox" id="service" checked>Service charge</label><label><input type="number" id="rate" value="10" min="0" max="100" step="0.01" inputmode="decimal"> %</label></div>
                         <div class="row"><label><input type="checkbox" id="vat" checked>VAT</label><label><input type="number" id="vatRate" value="7" min="0" max="100" step="0.01" inputmode="decimal"> %</label></div>
-                        <div class="grand"><span>รวมทั้งบิล</span><span id="grandTotal"></span></div>
+                    </div>
+                    <div class="charges hidden" id="deliveryCharges">
+                        <div class="row"><label for="deliveryFee">ค่าส่ง</label><span>฿ <input type="number" id="deliveryFee" min="0" step="0.01" inputmode="decimal" placeholder="0"></span></div>
+                        <div class="row"><label for="platformFee">ค่าบริการในแอป</label><span>฿ <input type="number" id="platformFee" min="0" step="0.01" inputmode="decimal" placeholder="0"></span></div>
+                        <div class="row"><label for="discount">ส่วนลด / โค้ด</label><span>−฿ <input type="number" id="discount" min="0" step="0.01" inputmode="decimal" placeholder="0"></span></div>
+                        <p class="muted">ราคาอาหารในแอปรวม VAT แล้ว ค่าส่งกับค่าบริการหารเท่ากันทุกคนที่สั่ง ส่วนลดหักตามสัดส่วนยอดของแต่ละคน</p>
+                    </div>
+                    <div class="charges totals">
+                        <div class="grand hidden" id="billTotalRow"><span>รวมบิลนี้</span><span id="billTotal"></span></div>
+                        <div class="grand"><span id="grandLabel">รวมทั้งบิล</span><span id="grandTotal"></span></div>
                     </div>
                     <button id="clearAllFood" type="button" class="btn danger wide">ลบเมนูทั้งหมด</button>
                 </div>
@@ -216,6 +249,7 @@
 
             <div class="step hidden" data-step="3">
                 <div class="row"><b id="questStep"></b><span>⭐ Food Quest</span></div>
+                <p id="questBill" class="muted hidden"></p>
                 <div class="progress"><div id="progressBar"></div></div>
                 <div class="card center">
                     <div id="icon" class="art">🍜</div>
@@ -330,6 +364,9 @@
   const VIEW_KEY = 'hanhansa_view';
   const MAX_SAVED_ROOMS = 10;
   const MAX_MEMBERS = 12;
+  const MAX_BILLS = 10;
+  const MAX_ITEMS = 100;
+  const DELIVERY_APPS = ['Grab', 'LINE MAN', 'foodpanda', 'Robinhood', 'ShopeeFood'];
   const POLL_MS = 30000;
   const ROOM_CODE_RE = /^(\d{4}|\d{8})$/;
 
@@ -353,6 +390,10 @@
     const n = Number(value);
     return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : fallback;
   };
+  const clampFee = value => {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.max(0, Math.min(100000, round2(n))) : 0;
+  };
   const readJSON = (storage, key, fallback) => {
     try { const v = JSON.parse(storage.getItem(key) || 'null'); return v == null ? fallback : v; } catch (e) { return fallback; }
   };
@@ -370,7 +411,7 @@
 
   let view = 'home';
   let rooms = [];
-  let room = null, idx = 0, pollTimer = null;
+  let room = null, questKey = null, pollTimer = null;
   let guestData = null, guestMemberId = null;
   let hostHasQr = null, collectTab = null, collectData = null, openSlip = null;
 
@@ -541,26 +582,48 @@
     target.textContent = label;
   }
 
+  const newBill = (kind = 'restaurant') => ({
+    kind, name: '', app: '', items: [],
+    service: true, rate: 10, vat: true, vat_rate: 7,
+    delivery_fee: 0, platform_fee: 0, discount: 0,
+  });
+
+  function normalizeBill(b, memberCount) {
+    const bill = { ...newBill(b && b.kind === 'delivery' ? 'delivery' : 'restaurant'), ...b };
+    bill.name = String(bill.name || '').slice(0, 60);
+    bill.app = String(bill.app || '').slice(0, 30);
+    bill.items = (Array.isArray(bill.items) ? bill.items : []).map(f => ({
+      name: String((f && f.name) || 'เมนู'),
+      price: Math.max(0, Number(f && f.price) || 0),
+      eaters: Array.isArray(f && f.eaters) ? f.eaters.filter(i => Number.isInteger(i) && i >= 0 && i < memberCount) : [],
+    }));
+    if (typeof bill.service !== 'boolean') bill.service = true;
+    bill.rate = clampRate(bill.rate, 10);
+    if (typeof bill.vat !== 'boolean') bill.vat = true;
+    bill.vat_rate = clampRate(bill.vat_rate, 7);
+    bill.delivery_fee = clampFee(bill.delivery_fee);
+    bill.platform_fee = clampFee(bill.platform_fee);
+    bill.discount = clampFee(bill.discount);
+    return bill;
+  }
+
   function normalizeRoom(r) {
     r.members = Array.isArray(r.members) && r.members.length ? r.members.map(String) : ['เรา'];
-    r.items = Array.isArray(r.items) ? r.items : [];
-    r.items.forEach(f => {
-      f.name = String(f.name || 'เมนู');
-      f.price = Math.max(0, Number(f.price) || 0);
-      f.eaters = Array.isArray(f.eaters) ? f.eaters.filter(i => Number.isInteger(i) && i >= 0 && i < r.members.length) : [];
-    });
-    if (typeof r.service !== 'boolean') r.service = true;
-    r.rate = clampRate(r.rate, 10);
-    if (typeof r.vat !== 'boolean') r.vat = true;
-    r.vat_rate = clampRate(r.vat_rate, 7);
+    if (!Array.isArray(r.bills) || !r.bills.length) {
+      // Rooms saved before multi-bill support kept one menu on the room itself.
+      r.bills = [{ kind: 'restaurant', items: r.items, service: r.service, rate: r.rate, vat: r.vat, vat_rate: r.vat_rate }];
+    }
+    ['items', 'service', 'rate', 'vat', 'vat_rate'].forEach(k => { delete r[k]; });
+    r.bills = r.bills.slice(0, MAX_BILLS).map(b => normalizeBill(b, r.members.length));
+    r.billIdx = Number.isInteger(r.billIdx) ? Math.max(0, Math.min(r.bills.length - 1, r.billIdx)) : 0;
     r.published = !!r.published;
-    r.step = Number.isInteger(r.step) ? r.step : (r.items.length ? 2 : 1);
+    r.step = Number.isInteger(r.step) ? r.step : (r.bills.some(b => b.items.length) ? 2 : 1);
     return r;
   }
 
   const newRoom = (code, token, extra) => normalizeRoom({
-    room_code: code, owner_token: token, members: ['เรา', 'คนที่ 2'], items: [],
-    service: true, rate: 10, vat: true, vat_rate: 7, published: false, step: 1, ...extra,
+    room_code: code, owner_token: token, members: ['เรา', 'คนที่ 2'], bills: [newBill()],
+    published: false, step: 1, ...extra,
   });
 
   function persist() {
@@ -601,7 +664,7 @@
 
   function openRoom(r) {
     room = r;
-    idx = 0;
+    questKey = null;
     hostHasQr = null; collectTab = null; collectData = null; openSlip = null;
     $('payQrPreview').replaceChildren();
     $('payQrStatus').textContent = '';
@@ -643,21 +706,61 @@
     }
   }
 
+  const currentBill = () => room.bills[room.billIdx] || room.bills[0];
+  const itemCount = () => room.bills.reduce((n, b) => n + b.items.length, 0);
+  const billLabel = (bill, b) => bill.name || (bill.kind === 'delivery' ? bill.app || 'เดลิเวอรี' : 'บิล ' + (b + 1));
+  const billIcon = bill => (bill.kind === 'delivery' ? '🛵' : '🍽️');
+
+  // Bill by bill; within a bill, food first and then drinks. Free items need no choosing.
   function questOrder() {
-    const playable = room.items.map((_, i) => i).filter(i => Number(room.items[i].price) > 0);
-    return [
-      ...playable.filter(i => menuGroup(room.items[i].name) === 'food'),
-      ...playable.filter(i => menuGroup(room.items[i].name) === 'drink'),
-    ];
+    return room.bills.flatMap((bill, b) => {
+      const playable = bill.items.map((item, i) => ({ bill, b, item, key: b + ':' + i })).filter(e => Number(e.item.price) > 0);
+      return [
+        ...playable.filter(e => menuGroup(e.item.name) === 'food'),
+        ...playable.filter(e => menuGroup(e.item.name) === 'drink'),
+      ];
+    });
   }
-  const unassignedItems = () => questOrder().filter(i => !room.items[i].eaters.length);
+  const unassignedItems = () => questOrder().filter(e => !e.item.eaters.length);
+
+  // Must match saveBill() in supabase/functions/hanhansa-api.
+  // Dine-in: each share × (1 + service) × (1 + VAT).
+  // Delivery: delivery and app fees split equally among the people who ordered,
+  // then the discount comes off in proportion to each person's amount.
+  function billCalc(bill, n) {
+    const food = Array(n).fill(0);
+    let sub = 0;
+    bill.items.forEach(f => {
+      const price = Number(f.price) || 0;
+      sub += price;
+      f.eaters.forEach(i => { food[i] += price / f.eaters.length; });
+    });
+    if (!bill.items.length) return { sub: 0, fees: 0, discount: 0, service: 0, vat: 0, total: 0, shares: food };
+    if (bill.kind === 'delivery') {
+      let payers = food.map((_, i) => i).filter(i => food[i] > 0);
+      if (!payers.length) payers = [...new Set(bill.items.flatMap(f => f.eaters))];
+      if (!payers.length) payers = food.map((_, i) => i);
+      const fees = bill.delivery_fee + bill.platform_fee;
+      const pre = food.map((v, i) => v + (payers.includes(i) ? fees / payers.length : 0));
+      const preTotal = sub + fees;
+      const discount = Math.min(bill.discount, preTotal);
+      const shares = pre.map(v => (preTotal > 0 ? v - discount * v / preTotal : 0));
+      return { sub, fees, discount, service: 0, vat: 0, total: preTotal - discount, shares };
+    }
+    const s = bill.service ? bill.rate / 100 : 0, v = bill.vat ? bill.vat_rate / 100 : 0;
+    const mult = (1 + s) * (1 + v);
+    return { sub, fees: 0, discount: 0, service: sub * s, vat: sub * (1 + s) * v, total: sub * mult, shares: food.map(x => x * mult) };
+  }
 
   function calc() {
-    const multiplier = (1 + (room.service ? room.rate / 100 : 0)) * (1 + (room.vat ? room.vat_rate / 100 : 0));
-    const subtotal = room.items.reduce((s, f) => s + Number(f.price || 0), 0);
-    const shares = room.members.map((_, i) =>
-      room.items.reduce((s, f) => s + (f.eaters.includes(i) ? f.price / f.eaters.length : 0), 0) * multiplier);
-    return { subtotal, total: subtotal * multiplier, shares };
+    const n = room.members.length;
+    const bills = room.bills.map(b => billCalc(b, n));
+    return {
+      bills,
+      subtotal: bills.reduce((t, c) => t + c.sub, 0),
+      total: bills.reduce((t, c) => t + c.total, 0),
+      shares: room.members.map((_, i) => bills.reduce((t, c) => t + c.shares[i], 0)),
+    };
   }
 
   const currentStep = () => (room.published ? 5 : Math.min(4, Math.max(1, room.step || 1)));
@@ -673,7 +776,7 @@
     if (n === 3) {
       const order = questOrder();
       if (!order.length) n = 2;
-      else if (!order.includes(idx)) { const missing = unassignedItems(); idx = missing.length ? missing[0] : order[0]; }
+      else if (!order.some(e => e.key === questKey)) questKey = (unassignedItems()[0] || order[0]).key;
     }
     room.step = n;
     persist();
@@ -707,31 +810,32 @@
       setAction({ hint: room.members.length + ' คน', main: { label: 'ต่อไป: ใส่เมนู', fn: () => goStep(2) } });
     } else if (step === 2) {
       const count = questOrder().length;
+      const bills = room.bills.filter(b => b.items.length).length;
       setAction({
-        hint: count ? count + ' จาน · รวม ' + money(calc().total) : 'ใส่เมนูที่มีราคาอย่างน้อย 1 รายการ',
+        hint: count ? (bills > 1 ? bills + ' บิล · ' : '') + count + ' จาน · รวม ' + money(calc().total) : 'ใส่เมนูที่มีราคาอย่างน้อย 1 รายการ',
         back: { aria: 'กลับไปแก้รายชื่อ', fn: () => goStep(1) },
         main: { label: 'ต่อไป: เลือกว่าใครกิน', disabled: !count, fn: () => goStep(3) },
       });
     } else if (step === 3) {
-      const order = questOrder(), pos = order.indexOf(idx), f = room.items[idx];
+      const order = questOrder(), pos = order.findIndex(e => e.key === questKey), f = pos >= 0 ? order[pos].item : null;
       const last = pos === order.length - 1;
       setAction({
         hint: f && f.eaters.length ? 'เลือกแล้ว ' + f.eaters.length + ' คน · คนละ ' + money(f.price / f.eaters.length) : 'แตะชื่อคนที่กินจานนี้',
         back: {
           aria: pos > 0 ? 'จานก่อนหน้า' : 'กลับไปแก้เมนู',
-          fn: () => { if (pos > 0) { idx = order[pos - 1]; renderHost(); } else goStep(2); },
+          fn: () => { if (pos > 0) { questKey = order[pos - 1].key; renderHost(); } else goStep(2); },
         },
         main: {
           label: last ? 'ดูสรุป' : 'จานถัดไป',
           disabled: !(f && f.eaters.length),
-          fn: () => { if (last) goStep(4); else { idx = order[pos + 1]; renderHost(); } },
+          fn: () => { if (last) goStep(4); else { questKey = order[pos + 1].key; renderHost(); } },
         },
       });
     } else if (step === 4) {
       const missing = unassignedItems();
       let main;
       if (!questOrder().length) main = { label: 'ใส่เมนูก่อน', fn: () => goStep(2) };
-      else if (missing.length) main = { label: 'เลือกคนกินอีก ' + missing.length + ' จาน', fn: () => { idx = missing[0]; goStep(3); } };
+      else if (missing.length) main = { label: 'เลือกคนกินอีก ' + missing.length + ' จาน', fn: () => { questKey = missing[0].key; goStep(3); } };
       else main = { label: 'บันทึกบิล', fn: publish };
       setAction({
         hint: missing.length ? 'ยังมี ' + missing.length + ' จานที่ไม่ได้เลือกคนกิน' : 'บันทึกแล้วเพื่อนจะเห็นยอดของตัวเองทันที',
@@ -776,29 +880,107 @@
   function removeMember(k) {
     if (room.members.length <= 1) return;
     room.members.splice(k, 1);
-    room.items.forEach(f => { f.eaters = f.eaters.filter(i => i !== k).map(i => (i > k ? i - 1 : i)); });
+    room.bills.forEach(bill => bill.items.forEach(f => {
+      f.eaters = f.eaters.filter(i => i !== k).map(i => (i > k ? i - 1 : i));
+    }));
     persist();
     renderHost();
   }
 
   function renderMenu() {
+    const bill = currentBill();
+    renderBillTabs();
+    document.querySelectorAll('#billKind button').forEach(b => {
+      b.classList.toggle('on', b.dataset.kind === bill.kind);
+      b.setAttribute('aria-pressed', String(b.dataset.kind === bill.kind));
+    });
+    const delivery = bill.kind === 'delivery';
+    $('deliveryApps').classList.toggle('hidden', !delivery);
+    if (delivery) renderDeliveryApps(bill);
+    $('billName').value = bill.name;
+    $('billName').placeholder = delivery ? 'ชื่อร้านในแอป (ไม่ใส่ก็ได้)' : 'ชื่อร้าน (ไม่ใส่ก็ได้)';
+    $('scanLabel').textContent = delivery ? '📸 รูปบิลจากแอป' : '📸 ถ่ายใบเสร็จ';
+    $('restaurantCharges').classList.toggle('hidden', delivery);
+    $('deliveryCharges').classList.toggle('hidden', !delivery);
+    $('service').checked = bill.service;
+    $('rate').value = bill.rate;
+    $('rate').disabled = !bill.service;
+    $('vat').checked = bill.vat;
+    $('vatRate').value = bill.vat_rate;
+    $('vatRate').disabled = !bill.vat;
+    $('deliveryFee').value = bill.delivery_fee || '';
+    $('platformFee').value = bill.platform_fee || '';
+    $('discount').value = bill.discount || '';
     renderFoodList();
-    $('service').checked = room.service;
-    $('rate').value = room.rate;
-    $('rate').disabled = !room.service;
-    $('vat').checked = room.vat;
-    $('vatRate').value = room.vat_rate;
-    $('vatRate').disabled = !room.vat;
-    $('grandTotal').textContent = money(calc().total);
-    $('clearAllFood').classList.toggle('hidden', !room.items.length);
+    renderTotals();
+    const many = room.bills.length > 1;
+    $('clearAllFood').textContent = many ? 'ลบบิลนี้' : 'ลบเมนูทั้งหมด';
+    $('clearAllFood').classList.toggle('hidden', !many && !bill.items.length);
+  }
+
+  function renderBillTabs() {
+    const box = $('billTabs');
+    box.replaceChildren();
+    if (room.bills.length > 1) {
+      room.bills.forEach((bill, b) => {
+        const on = b === room.billIdx;
+        const chip = button('chip' + (on ? ' on' : ''), billIcon(bill) + ' ' + billLabel(bill, b), () => {
+          room.billIdx = b;
+          persist();
+          resetReceiptReview();
+          renderMenu();
+          renderHostActions();
+        });
+        chip.setAttribute('aria-pressed', String(on));
+        box.append(chip);
+      });
+    }
+    if (room.bills.length < MAX_BILLS) {
+      box.append(button('chip', '+ เพิ่มบิล', () => {
+        room.bills.push(newBill(currentBill().kind));
+        room.billIdx = room.bills.length - 1;
+        persist();
+        resetReceiptReview();
+        renderMenu();
+        renderHostActions();
+        $('billName').focus();
+      }));
+    }
+  }
+
+  function renderDeliveryApps(bill) {
+    const box = $('deliveryApps');
+    box.replaceChildren();
+    [...DELIVERY_APPS, 'อื่น ๆ'].forEach(name => {
+      const value = name === 'อื่น ๆ' ? '' : name;
+      const on = bill.app === value && (value || bill.app === '');
+      const chip = button('chip' + (on ? ' on' : ''), name, () => {
+        if (!bill.name || bill.name === bill.app) bill.name = value;
+        bill.app = value;
+        persist();
+        renderMenu();
+      });
+      chip.setAttribute('aria-pressed', String(on));
+      box.append(chip);
+    });
+  }
+
+  function renderTotals() {
+    const c = calc();
+    const many = room.bills.length > 1;
+    $('billTotalRow').classList.toggle('hidden', !many);
+    $('billTotal').textContent = money(c.bills[room.billIdx].total);
+    $('grandLabel').textContent = many ? 'รวมทุกบิล' : 'รวมทั้งบิล';
+    $('grandTotal').textContent = money(c.total);
   }
 
   function renderFoodList() {
+    const bill = currentBill();
     const list = $('foodList');
     list.replaceChildren();
-    if (!room.items.length) { list.append(el('p', 'muted center', 'ยังไม่มีเมนู')); return; }
+    if (!bill.items.length) { list.append(el('p', 'muted center', 'ยังไม่มีเมนูในบิลนี้')); return; }
     for (const [label, kind] of [['🍱 อาหาร', 'food'], ['🧋 เครื่องดื่ม', 'drink']]) {
-      const rows = room.items.map((item, i) => ({ item, i })).filter(x => menuGroup(x.item.name) === kind);
+      const rows = bill.items.map((item, i) => ({ item, i })).filter(x => menuGroup(x.item.name) === kind);
       if (!rows.length) continue;
       list.append(el('div', 'menu-group', label + ' (' + rows.length + ')'));
       rows.forEach(({ item, i }) => {
@@ -807,7 +989,7 @@
         if (!(Number(item.price) > 0)) text.append(el('small', null, 'ราคา 0 ไม่ต้องหาร'));
         else if (item.eaters.length) text.append(el('small', null, item.eaters.map(e => room.members[e]).join(', ')));
         else text.append(el('small', 'need', 'ยังไม่ได้เลือกคนกิน'));
-        const del = button('btn alt', 'ลบ', () => { room.items.splice(i, 1); persist(); renderHost(); });
+        const del = button('btn alt', 'ลบ', () => { bill.items.splice(i, 1); persist(); renderHost(); });
         del.setAttribute('aria-label', 'ลบ ' + item.name);
         line.append(text, del);
         list.append(line);
@@ -817,16 +999,19 @@
 
   function chargesChanged() {
     persist();
-    $('grandTotal').textContent = money(calc().total);
+    renderTotals();
     renderHostActions();
   }
 
   function renderQuest() {
     const order = questOrder();
     if (!order.length) { goStep(2); return; }
-    if (!order.includes(idx)) idx = order[0];
-    const pos = order.indexOf(idx), f = room.items[idx], info = classifyMenu(f.name);
+    let pos = order.findIndex(e => e.key === questKey);
+    if (pos < 0) { pos = 0; questKey = order[0].key; }
+    const { bill, b, item: f } = order[pos], info = classifyMenu(f.name);
     $('questStep').textContent = (info.group === 'drink' ? '🧋 เครื่องดื่ม' : '🍱 อาหาร') + ' · ' + (pos + 1) + '/' + order.length;
+    $('questBill').classList.toggle('hidden', room.bills.length < 2);
+    $('questBill').textContent = billIcon(bill) + ' ' + billLabel(bill, b);
     $('progressBar').style.width = ((pos + 1) / order.length * 100) + '%';
     $('icon').textContent = info.emoji;
     $('title').textContent = f.name;
@@ -849,18 +1034,37 @@
     });
   }
 
+  function billBreakdown(bill, c) {
+    if (bill.kind === 'delivery') {
+      const parts = ['ค่าอาหาร ' + money(c.sub)];
+      if (bill.delivery_fee) parts.push('ค่าส่ง ' + money(bill.delivery_fee));
+      if (bill.platform_fee) parts.push('ค่าบริการ ' + money(bill.platform_fee));
+      let text = parts.join(' + ');
+      if (c.discount) text += ' − ส่วนลด ' + money(c.discount);
+      return text;
+    }
+    const extras = [];
+    if (bill.service) extras.push('Service ' + bill.rate + '%');
+    if (bill.vat) extras.push('VAT ' + bill.vat_rate + '%');
+    return 'ค่าอาหาร ' + money(c.sub) + (extras.length ? ' + ' + extras.join(' + ') : ' ไม่มี Service/VAT');
+  }
+
   function renderSummary() {
     const c = calc(), box = $('summary');
     box.replaceChildren(el('div', 'total', 'รวมทั้งบิล ' + money(c.total)));
-    const extras = [];
-    if (room.service) extras.push('Service ' + room.rate + '%');
-    if (room.vat) extras.push('VAT ' + room.vat_rate + '%');
-    box.append(el('p', 'muted', 'ค่าอาหาร ' + money(c.subtotal) + (extras.length ? ' + ' + extras.join(' + ') : ' ไม่มี Service/VAT')));
+    const used = room.bills.map((bill, b) => ({ bill, b, c: c.bills[b] })).filter(x => x.bill.items.length);
+    if (used.length === 1) {
+      box.append(el('p', 'muted', billBreakdown(used[0].bill, used[0].c)));
+    } else {
+      used.forEach(({ bill, b, c: bc }) => {
+        box.append(el('p', 'bill-line', billIcon(bill) + ' ' + billLabel(bill, b) + ': ' + billBreakdown(bill, bc) + ' = ' + money(bc.total)));
+      });
+    }
     room.members.forEach((name, i) => {
       const row = el('div', 'row');
       row.append(el('span', null, name), el('b', null, money(c.shares[i])));
       box.append(row);
-      const ate = room.items.filter(f => Number(f.price) > 0 && f.eaters.includes(i)).map(f => icon(f.name) + ' ' + f.name);
+      const ate = room.bills.flatMap(bill => bill.items.filter(f => Number(f.price) > 0 && f.eaters.includes(i)).map(f => icon(f.name) + ' ' + f.name));
       box.append(el('div', 'person-items', ate.length ? ate.join(' · ') : 'ไม่ได้สั่งอะไร'));
     });
   }
@@ -868,16 +1072,20 @@
   async function publish() {
     if (room.published) return;
     if (!questOrder().length || unassignedItems().length) { renderHost(); return; }
-    room.items.forEach(item => { if (Number(item.price) === 0) item.eaters = room.members.map((_, i) => i); });
+    const everyone = room.members.map((_, i) => i);
+    room.bills.forEach(bill => bill.items.forEach(item => { if (Number(item.price) === 0) item.eaters = everyone; }));
     persist();
     const expected = calc().total;
     busy($('actionMain'), 'กำลังบันทึก…');
     try {
       await api({
         action: 'save-bill', room_code: room.room_code, owner_token: room.owner_token,
-        members: room.members, items: room.items,
-        service: room.service, service_rate: room.rate,
-        vat: room.vat, vat_rate: room.vat_rate,
+        members: room.members,
+        bills: room.bills.filter(b => b.items.length).map(b => ({
+          name: b.name, kind: b.kind, app: b.app, items: b.items,
+          service: b.service, service_rate: b.rate, vat: b.vat, vat_rate: b.vat_rate,
+          delivery_fee: b.delivery_fee, platform_fee: b.platform_fee, discount: b.discount,
+        })),
       });
       room.published = true;
       room.step = 5;
@@ -1205,15 +1413,21 @@
   }
 
   let ocrItems = [];
-  let ocrPrintedSubtotal = null;
+  let ocrMeta = {};
   const receiptStatus = text => { $('receiptScanStatus').textContent = text; };
   const receiptMoney = value => (value == null || !Number.isFinite(Number(value)) ? '-' : money(value));
+  const knownNumber = value => (value != null && Number.isFinite(Number(value)) ? Number(value) : null);
+
+  function resetReceiptReview() {
+    $('receiptScanReview').classList.add('hidden');
+    receiptStatus('');
+  }
 
   function renderReceiptReviewTotal() {
     const sum = ocrItems.reduce((s, item) => s + (Number(item.price) || 0), 0);
     let text = 'รวม ' + money(sum);
-    if (ocrPrintedSubtotal != null && Math.abs(sum - ocrPrintedSubtotal) > 0.5) {
-      text += ' · ไม่ตรงกับใบเสร็จ (' + money(ocrPrintedSubtotal) + ') ลองเช็กอีกที';
+    if (ocrMeta.subtotal != null && Math.abs(sum - ocrMeta.subtotal) > 0.5) {
+      text += ' · ไม่ตรงกับใบเสร็จ (' + money(ocrMeta.subtotal) + ') ลองเช็กอีกที';
     }
     $('receiptReviewTotal').textContent = text;
   }
@@ -1247,7 +1461,7 @@
     if (!file) return;
     if (!room || !room.owner_token) { receiptStatus('สร้างห้องก่อน'); return; }
     $('receiptScanReview').classList.add('hidden');
-    receiptStatus('กำลังอ่านใบเสร็จ…');
+    receiptStatus('กำลังอ่านบิล…');
     try {
       const image_data_url = await imageToJpeg(file, 2000, 0.88);
       const data = await postJSON(OCR_API, { room_code: room.room_code, owner_token: room.owner_token, image_data_url });
@@ -1261,20 +1475,61 @@
       });
       if (unreadable) warnings.push('อ่านราคาไม่ออก ' + unreadable + ' รายการ ใส่ 0 ไว้ก่อน');
       if (!ocrItems.length) warnings.push('ไม่เจอรายการอาหาร ลองถ่ายใหม่ให้ชัดขึ้น หรือพิมพ์เอง');
-      const printed = data.subtotal != null ? data.subtotal : data.items_total;
-      ocrPrintedSubtotal = printed != null && Number.isFinite(Number(printed)) ? Number(printed) : null;
-      $('receiptRestaurant').textContent = data.restaurant || 'ใบเสร็จ';
-      $('receiptTotals').textContent = 'ยอดในใบเสร็จ ' + receiptMoney(data.grand_total) +
-        ' · Service ' + receiptMoney(data.service_charge) + ' · VAT ' + receiptMoney(data.vat);
+      ocrMeta = {
+        restaurant: typeof data.restaurant === 'string' ? data.restaurant.slice(0, 60) : '',
+        subtotal: knownNumber(data.subtotal != null ? data.subtotal : data.items_total),
+        delivery_fee: knownNumber(data.delivery_fee),
+        platform_fee: knownNumber(data.platform_fee),
+        discount: knownNumber(data.discount),
+      };
+      const totals = ['ยอดในบิล ' + receiptMoney(data.grand_total)];
+      if (ocrMeta.delivery_fee != null) totals.push('ค่าส่ง ' + money(ocrMeta.delivery_fee));
+      if (ocrMeta.platform_fee != null) totals.push('ค่าบริการ ' + money(ocrMeta.platform_fee));
+      if (ocrMeta.discount) totals.push('ส่วนลด ' + money(ocrMeta.discount));
+      if (data.service_charge != null) totals.push('Service ' + receiptMoney(data.service_charge));
+      if (data.vat != null) totals.push('VAT ' + receiptMoney(data.vat));
+      $('receiptRestaurant').textContent = ocrMeta.restaurant || 'บิล';
+      $('receiptTotals').textContent = totals.join(' · ');
       $('receiptWarnings').textContent = warnings.join(' · ');
+      const hasItems = currentBill().items.length > 0;
+      $('receiptApply').textContent = hasItems ? 'รวมในบิลนี้' : 'ใช้รายการนี้';
+      $('receiptApply').className = 'btn ' + (hasItems ? 'alt' : '');
+      $('receiptApplyNew').classList.toggle('hidden', !hasItems || room.bills.length >= MAX_BILLS);
+      $('receiptApply').style.gridColumn = $('receiptApplyNew').classList.contains('hidden') ? '1 / -1' : '';
       renderReceiptRows();
       $('receiptScanReview').classList.remove('hidden');
-      receiptStatus('เช็กชื่อกับราคาให้ถูก แล้วกด "ใช้รายการนี้"');
+      receiptStatus('เช็กชื่อกับราคาให้ถูกก่อนเพิ่ม');
     } catch (e) {
-      receiptStatus((e && e.message) || 'อ่านใบเสร็จไม่สำเร็จ ลองใหม่หรือพิมพ์เอง');
+      receiptStatus((e && e.message) || 'อ่านบิลไม่สำเร็จ ลองใหม่หรือพิมพ์เอง');
     } finally {
       $('receiptImage').value = '';
     }
+  }
+
+  function applyReceipt(asNewBill) {
+    if (!ocrItems.length) { receiptStatus('ไม่มีรายการให้เพิ่ม'); return; }
+    if (room.published) { receiptStatus('บันทึกบิลแล้ว แก้เมนูไม่ได้'); return; }
+    const items = ocrItems.map(item => ({ name: item.name.trim() || 'เมนู', price: Math.max(0, Number(item.price) || 0), eaters: [] }));
+    if (itemCount() + items.length > MAX_ITEMS) { receiptStatus('ทั้งห้องใส่ได้ไม่เกิน ' + MAX_ITEMS + ' เมนู'); return; }
+    const looksDelivery = ocrMeta.delivery_fee != null || ocrMeta.platform_fee != null;
+    if (asNewBill) {
+      room.bills.push(newBill(looksDelivery ? 'delivery' : currentBill().kind));
+      room.billIdx = room.bills.length - 1;
+    }
+    const bill = currentBill();
+    bill.items.push(...items);
+    if (!bill.name && ocrMeta.restaurant) bill.name = ocrMeta.restaurant;
+    if (bill.kind === 'delivery') {
+      if (ocrMeta.delivery_fee != null) bill.delivery_fee = clampFee(ocrMeta.delivery_fee);
+      if (ocrMeta.platform_fee != null) bill.platform_fee = clampFee(ocrMeta.platform_fee);
+      if (ocrMeta.discount != null) bill.discount = clampFee(ocrMeta.discount);
+    }
+    persist();
+    renderHost();
+    $('receiptScanReview').classList.add('hidden');
+    receiptStatus(bill.kind === 'delivery'
+      ? 'เพิ่มเมนูแล้ว เช็กค่าส่ง ค่าบริการ และส่วนลดให้ตรงกับในแอป'
+      : 'เพิ่มเมนูแล้ว อย่าลืมเช็ก Service/VAT ให้ตรงกับใบเสร็จ');
   }
 
   $('hostRole').onclick = async () => {
@@ -1350,7 +1605,8 @@
   $('addFood').onclick = () => {
     const name = $('foodName').value.trim(), price = Number($('foodPrice').value);
     if (!name || $('foodPrice').value === '' || !Number.isFinite(price) || price < 0) { alert('ใส่ชื่อเมนูกับราคาก่อน'); return; }
-    room.items.push({ name, price, eaters: [] });
+    if (itemCount() >= MAX_ITEMS) { alert('ทั้งห้องใส่ได้ไม่เกิน ' + MAX_ITEMS + ' เมนู'); return; }
+    currentBill().items.push({ name, price, eaters: [] });
     $('foodName').value = '';
     $('foodPrice').value = '';
     persist();
@@ -1360,25 +1616,39 @@
   $('foodName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('foodPrice').focus(); } });
   $('foodPrice').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('addFood').click(); } });
 
-  $('service').onchange = () => { room.service = $('service').checked; $('rate').disabled = !room.service; chargesChanged(); };
-  $('rate').oninput = () => { room.rate = clampRate($('rate').value || 0, 0); chargesChanged(); };
-  $('vat').onchange = () => { room.vat = $('vat').checked; $('vatRate').disabled = !room.vat; chargesChanged(); };
-  $('vatRate').oninput = () => { room.vat_rate = clampRate($('vatRate').value || 0, 0); chargesChanged(); };
+  document.querySelectorAll('#billKind button').forEach(b => {
+    b.onclick = () => {
+      const bill = currentBill();
+      if (bill.kind === b.dataset.kind) return;
+      bill.kind = b.dataset.kind;
+      persist();
+      renderMenu();
+      renderHostActions();
+    };
+  });
+  $('billName').oninput = () => { currentBill().name = $('billName').value.trim(); persist(); renderBillTabs(); };
+  $('service').onchange = () => { const b = currentBill(); b.service = $('service').checked; $('rate').disabled = !b.service; chargesChanged(); };
+  $('rate').oninput = () => { currentBill().rate = clampRate($('rate').value || 0, 0); chargesChanged(); };
+  $('vat').onchange = () => { const b = currentBill(); b.vat = $('vat').checked; $('vatRate').disabled = !b.vat; chargesChanged(); };
+  $('vatRate').oninput = () => { currentBill().vat_rate = clampRate($('vatRate').value || 0, 0); chargesChanged(); };
+  [['deliveryFee', 'delivery_fee'], ['platformFee', 'platform_fee'], ['discount', 'discount']].forEach(([id, key]) => {
+    $(id).oninput = () => { currentBill()[key] = clampFee($(id).value || 0); chargesChanged(); };
+  });
 
   $('receiptImage').addEventListener('change', () => scanReceipt($('receiptImage').files[0]));
-  $('receiptApply').addEventListener('click', () => {
-    if (!ocrItems.length) { receiptStatus('ไม่มีรายการให้เพิ่ม'); return; }
-    if (room.published) { receiptStatus('บันทึกบิลแล้ว แก้เมนูไม่ได้'); return; }
-    room.items = ocrItems.map(item => ({ name: item.name.trim() || 'เมนู', price: Math.max(0, Number(item.price) || 0), eaters: [] }));
-    persist();
-    renderHost();
-    $('receiptScanReview').classList.add('hidden');
-    receiptStatus('เพิ่มเมนูแล้ว อย่าลืมเช็ก Service/VAT ให้ตรงกับใบเสร็จ');
-  });
+  $('receiptApply').addEventListener('click', () => applyReceipt(false));
+  $('receiptApplyNew').addEventListener('click', () => applyReceipt(true));
   $('clearAllFood').addEventListener('click', () => {
-    if (!room || room.published || !room.items.length) return;
-    if (!window.confirm('ลบเมนูทั้งหมดเลยไหม?')) return;
-    room.items = [];
+    if (!room || room.published) return;
+    if (room.bills.length > 1) {
+      if (!window.confirm('ลบ "' + billLabel(currentBill(), room.billIdx) + '" และเมนูในบิลนี้?')) return;
+      room.bills.splice(room.billIdx, 1);
+      room.billIdx = Math.max(0, room.billIdx - 1);
+    } else {
+      if (!currentBill().items.length || !window.confirm('ลบเมนูทั้งหมดเลยไหม?')) return;
+      currentBill().items = [];
+    }
+    questKey = null;
     persist();
     renderHost();
   });

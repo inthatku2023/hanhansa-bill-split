@@ -1,6 +1,6 @@
 {
   "name": "hanhansa-bill-split",
-  "version": "7.2.0",
+  "version": "7.3.0",
   "private": true,
   "description": "หารหรรษา: mobile-first restaurant bill splitting (static frontend + Supabase Edge Functions)",
   "type": "module",

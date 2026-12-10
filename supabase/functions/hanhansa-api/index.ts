@@ -122,44 +122,103 @@ async function createRoom(req: Request) {
   throw new UserError('สร้างห้องไม่ได้ตอนนี้ ลองใหม่อีกครั้ง', 503)
 }
 
-async function saveBill(room: any, body: any) {
-  await requireOwner(room, body.owner_token)
-  const members = body.members, items = body.items
-  if (!Array.isArray(members) || !Array.isArray(items) || members.length < 1 || members.length > 12 || items.length < 1 || items.length > 100) {
-    throw new UserError('รายชื่อหรือเมนูไม่ถูกต้อง')
-  }
-  if (members.some((m: unknown) => typeof m !== 'string' || !m.trim() || m.length > 60)) throw new UserError('ชื่อคนไม่ถูกต้อง')
-  const rows = items.map((item: any) => {
+const MAX_BILLS = 10
+const MAX_ITEMS = 100
+const fee = (value: unknown, label: string) => {
+  const n = value === undefined || value === null || value === '' ? 0 : Number(value)
+  if (!Number.isFinite(n) || n < 0 || n > 100_000) throw new UserError(label + 'ไม่ถูกต้อง')
+  return round2(n)
+}
+
+type Item = { name: string, total: number, eaters: number[], share: number }
+type Bill = {
+  kind: 'restaurant' | 'delivery', name: string, app: string, items: Item[],
+  serviceRate: number, vatRate: number, deliveryFee: number, platformFee: number, discount: number,
+}
+
+function parseBill(raw: any, memberCount: number): Bill {
+  const items = Array.isArray(raw?.items) ? raw.items : []
+  if (!items.length) throw new UserError('มีบิลที่ยังไม่มีเมนู')
+  const rows: Item[] = items.map((item: any) => {
     const eaters = [...new Set((Array.isArray(item?.eaters) ? item.eaters : []).map(Number))] as number[]
     const total = price(item?.price)
     return { name: String(item?.name || '').trim().slice(0, 100), total, eaters, share: eaters.length ? round2(total / eaters.length) : 0 }
   })
-  if (rows.some(x => !x.name || !x.eaters.length || x.eaters.some(i => !Number.isInteger(i) || i < 0 || i >= members.length))) {
+  if (rows.some(x => !x.name || !x.eaters.length || x.eaters.some(i => !Number.isInteger(i) || i < 0 || i >= memberCount))) {
     throw new UserError('ยังมีเมนูที่ไม่ได้เลือกคนกิน')
   }
-  const serviceRate = rate(body.service, body.service_rate, 0)
-  const vatRate = rate(body.vat, body.vat_rate, 7)
-  const multiplier = (1 + serviceRate / 100) * (1 + vatRate / 100)
-  const subtotal = round2(rows.reduce((s, x) => s + x.total, 0))
-  const service = round2(subtotal * serviceRate / 100)
-  const vat = round2(subtotal * (1 + serviceRate / 100) * vatRate / 100)
-  const grand = round2(subtotal * multiplier)
-  const amounts = members.map((_: string, i: number) =>
-    round2(rows.reduce((s, x) => s + (x.eaters.includes(i) ? x.total / x.eaters.length : 0), 0) * multiplier))
+  const kind = raw?.kind === 'delivery' ? 'delivery' : 'restaurant'
+  return {
+    kind,
+    name: String(raw?.name || '').trim().slice(0, 60),
+    app: String(raw?.app || '').trim().slice(0, 30),
+    items: rows,
+    serviceRate: kind === 'restaurant' ? rate(raw?.service, raw?.service_rate, 0) : 0,
+    vatRate: kind === 'restaurant' ? rate(raw?.vat, raw?.vat_rate, 7) : 0,
+    deliveryFee: kind === 'delivery' ? fee(raw?.delivery_fee, 'ค่าส่ง') : 0,
+    platformFee: kind === 'delivery' ? fee(raw?.platform_fee, 'ค่าบริการ') : 0,
+    discount: kind === 'delivery' ? fee(raw?.discount, 'ส่วนลด') : 0,
+  }
+}
 
-  const { error } = await db.rpc('save_bill', {
+// Must match billCalc() in index.html.
+// Dine-in: each share × (1 + service) × (1 + VAT).
+// Delivery: delivery and app fees split equally among the people who ordered,
+// then the discount comes off in proportion to each person's amount.
+function billCalc(bill: Bill, n: number) {
+  const food = Array(n).fill(0)
+  let sub = 0
+  for (const item of bill.items) {
+    sub += item.total
+    for (const i of item.eaters) food[i] += item.total / item.eaters.length
+  }
+  if (bill.kind === 'delivery') {
+    let payers = food.map((_, i) => i).filter(i => food[i] > 0)
+    if (!payers.length) payers = [...new Set(bill.items.flatMap(x => x.eaters))]
+    const fees = bill.deliveryFee + bill.platformFee
+    const pre = food.map((v, i) => v + (payers.includes(i) ? fees / payers.length : 0))
+    const preTotal = sub + fees
+    const discount = Math.min(bill.discount, preTotal)
+    const shares = pre.map(v => (preTotal > 0 ? v - discount * v / preTotal : 0))
+    return { sub, service: 0, vat: 0, fees, discount, total: preTotal - discount, shares }
+  }
+  const s = bill.serviceRate / 100, v = bill.vatRate / 100
+  const mult = (1 + s) * (1 + v)
+  return { sub, service: sub * s, vat: sub * (1 + s) * v, fees: 0, discount: 0, total: sub * mult, shares: food.map(x => x * mult) }
+}
+
+async function saveBill(room: any, body: any) {
+  await requireOwner(room, body.owner_token)
+  const members = body.members
+  if (!Array.isArray(members) || members.length < 1 || members.length > 12) throw new UserError('รายชื่อไม่ถูกต้อง')
+  if (members.some((m: unknown) => typeof m !== 'string' || !m.trim() || m.length > 60)) throw new UserError('ชื่อคนไม่ถูกต้อง')
+  // Older clients send one bill as top-level items + service/VAT fields.
+  const rawBills = Array.isArray(body.bills) ? body.bills
+    : [{ kind: 'restaurant', items: body.items, service: body.service, service_rate: body.service_rate, vat: body.vat, vat_rate: body.vat_rate }]
+  if (!rawBills.length || rawBills.length > MAX_BILLS) throw new UserError('จำนวนบิลไม่ถูกต้อง')
+  const bills = rawBills.map((b: any) => parseBill(b, members.length))
+  if (bills.reduce((n: number, b: Bill) => n + b.items.length, 0) > MAX_ITEMS) throw new UserError('ใส่เมนูได้ไม่เกิน ' + MAX_ITEMS + ' รายการ')
+
+  const results = bills.map((b: Bill) => billCalc(b, members.length))
+  const sum = (pick: (r: ReturnType<typeof billCalc>) => number) => results.reduce((t: number, r: ReturnType<typeof billCalc>) => t + pick(r), 0)
+  const grand = round2(sum(r => r.total))
+  const amounts = members.map((_: string, i: number) => round2(sum(r => r.shares[i])))
+
+  const { error } = await db.rpc('save_room_bills', {
     p_room_id: room.id,
     p_members: members.map((m: string) => m.trim()),
     p_amounts: amounts,
-    p_items: rows,
-    p_subtotal: subtotal,
-    p_service: service,
-    p_vat: vat,
+    p_items: bills.flatMap((b: Bill, bill: number) => b.items.map(item => ({ ...item, bill }))),
+    p_bills: bills.map((b: Bill, i: number) => ({
+      kind: b.kind, name: b.name, app: b.app,
+      service_rate: b.serviceRate, vat_rate: b.vatRate,
+      delivery_fee: b.deliveryFee, platform_fee: b.platformFee, discount: round2(results[i].discount),
+      subtotal: round2(results[i].sub), total: round2(results[i].total),
+    })),
+    p_subtotal: round2(sum(r => r.sub)),
+    p_service: round2(sum(r => r.service)),
+    p_vat: round2(sum(r => r.vat)),
     p_grand: grand,
-    p_service_enabled: serviceRate > 0,
-    p_service_rate: serviceRate,
-    p_vat_enabled: vatRate > 0,
-    p_vat_rate: vatRate,
   })
   if (error) {
     if (String(error.message).includes('already_published')) throw new UserError('ห้องนี้บันทึกบิลไปแล้ว', 409)

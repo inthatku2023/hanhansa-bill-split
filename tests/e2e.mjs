@@ -276,9 +276,69 @@ try {
   await owner.waitForSelector('#receiptScanReview:not(.hidden)');
   await owner.click('#receiptApply');
   assert.deepEqual(await owner.$$eval('#foodList .menu-group', e => e.map(x => x.textContent)), ['🍱 อาหาร (2)', '🧋 เครื่องดื่ม (1)']);
+  log('second room keeps the first; OCR starts right after choosing a photo');
+
+  // ---- 14. Two bills in one room: dine-in receipt + Grab order with fees and a code ----
+  await owner.click('#billTabs button:has-text("เพิ่มบิล")');
+  await owner.click('#billKind button[data-kind="delivery"]');
+  await owner.waitForSelector('#deliveryCharges:not(.hidden)');
+  await owner.click('#deliveryApps button:has-text("Grab")');
+  for (const [name, price] of [['ส้มตำ', '80'], ['ไก่ทอด', '100']]) {
+    await owner.fill('#foodName', name);
+    await owner.fill('#foodPrice', price);
+    await owner.press('#foodPrice', 'Enter');
+  }
+  await owner.fill('#deliveryFee', '30');
+  await owner.fill('#platformFee', '10');
+  await owner.fill('#discount', '40');
+  assert.equal(await owner.textContent('#billTotal'), '฿180.00');
+  assert.equal(await owner.textContent('#grandLabel'), 'รวมทุกบิล');
+  assert.equal(await owner.textContent('#grandTotal'), '฿674.34');
+  assert.deepEqual(await owner.$$eval('#billTabs button', b => b.map(x => x.textContent)), ['🍽️ ร้านทดสอบ', '🛵 Grab', '+ เพิ่มบิล']);
+  await shot(owner, '10-delivery-bill');
+  await owner.click('#billTabs button:has-text("ร้านทดสอบ")');
+  assert.ok(await owner.isVisible('#restaurantCharges'));
+  assert.equal(await owner.textContent('#billTotal'), '฿494.34');
+
+  await main(owner).click();
+  const assign2 = { 'ข้าวผัดกุ้ง': ['เรา'], 'ชาบูหมู': ['ทุกคน'], 'ชานมไข่มุก': ['คนที่ 2'], 'ส้มตำ': ['เรา'], 'ไก่ทอด': ['ทุกคน'] };
+  for (let i = 0; i < 5; i++) {
+    const title = await owner.textContent('#title');
+    for (const who of assign2[title]) await owner.click(`#eaters .chip:has-text("${who}")`);
+    if (title === 'ส้มตำ') assert.match(await owner.textContent('#questBill'), /Grab/);
+    await main(owner).click();
+  }
+  assert.equal(await nowStep(owner), '4');
+  assert.equal(await owner.textContent('#summary .total'), 'รวมทั้งบิล ฿674.34');
+  const shares = await owner.$$eval('#summary .row', rows => rows.map(r => r.textContent));
+  assert.deepEqual(shares, ['เรา฿364.01', 'คนที่ 2฿310.33']);
+  assert.match(await owner.textContent('#summary'), /ค่าส่ง ฿30\.00 \+ ค่าบริการ ฿10\.00 − ส่วนลด ฿40\.00 = ฿180\.00/);
+  await shot(owner, '11-two-bill-summary');
+  await main(owner).click();
+  await owner.waitForSelector('.tabs button.on');
+  await owner.click('.tabs button[data-tab="status"]');
+  await owner.waitForFunction(() => /฿364\.01/.test(document.querySelector('#statusList').textContent));
+  assert.equal(await owner.$$eval('#hostMessage', e => e[0].textContent.includes('ไม่ตรง')), false, 'server agrees with the app');
+  log('two bills: dine-in + Grab (delivery, app fee, code) split and saved');
+
+  // ---- 15. A room saved before multi-bill support still opens ----
+  const legacyCtx = await browser.newContext(phone);
+  const legacy = await legacyCtx.newPage();
+  legacy.on('pageerror', e => errors.push(`legacy pageerror: ${e.message}`));
+  await legacy.goto(BASE);
+  await legacy.evaluate(() => localStorage.setItem('hanhansa_owner_rooms', JSON.stringify([{
+    room_code: '4321', owner_token: 'x'.repeat(40), members: ['เรา', 'ฝน'], step: 2, published: false,
+    items: [{ name: 'ข้าวมันไก่', price: 50, eaters: [0] }], service: true, rate: 10, vat: false, vat_rate: 7,
+  }])));
+  await legacy.reload();
+  await legacy.click('#myRoomList button:has-text("4321")');
+  await legacy.waitForSelector('#foodList .menuitem');
+  assert.equal(await legacy.textContent('#grandTotal'), '฿55.00');
+  await legacyCtx.close();
+  log('old saved rooms move into the multi-bill format');
+
   await owner.click('[data-home]');
   assert.equal(await owner.$$eval('#myRoomList button', b => b.length), 2, 'old room still listed');
-  log('second room keeps the first; OCR starts right after choosing a photo');
   await decoder.close();
 
   assert.deepEqual(errors, []);
