@@ -53,10 +53,13 @@ jobs:
       - name: Prepare website
         run: |
           cp index.html public/index.html
+          mkdir -p public/vendor
+          cp vendor/qrcode-generator.js public/vendor/qrcode-generator.js
           touch public/.nojekyll
 
           test -s public/index.html
           test -s public/config.js
+          test -s public/vendor/qrcode-generator.js
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
