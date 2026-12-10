@@ -1,7 +1,7 @@
 // End-to-end UI test: owner + guest on two iPhone-sized browsers.
 // Runs against tests/mock-server.mjs (started automatically) unless E2E_BASE_URL is set.
-//   npm test                         # 8-digit room codes
-//   MOCK_CODE_DIGITS=4 npm test      # 4-digit room codes
+//   npm test                         # 4-digit room codes
+//   MOCK_CODE_DIGITS=8 npm test      # 8-digit codes (rooms made before V7)
 //   E2E_SHOTS=./shots npm test       # also save screenshots
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
@@ -186,10 +186,20 @@ try {
   await owner.click('#statusList button:has-text("ดูสลิป")');
   await owner.waitForFunction(() => document.querySelector('#statusList img')?.naturalWidth > 0);
   await shot(owner, '08-step5-status');
-  await owner.click('#statusList button:has-text("ยืนยัน")');
+  await owner.click('#statusList button:has-text("สลิปไม่ถูก")');
+  await owner.waitForSelector('#statusList .pill.rejected');
+  await guest.click('#actionBack');   // 🔄
+  await guest.waitForSelector('#due .pill.rejected');
+  assert.match(await main(guest).textContent(), /แนบสลิปใหม่/);
+  const [chooser2] = await Promise.all([guest.waitForEvent('filechooser'), main(guest).click()]);
+  await chooser2.setFiles({ name: 'slip2.png', mimeType: 'image/png', buffer: qrPng });
+  await guest.waitForSelector('#due .pill.submitted');
+  await owner.click('#actionMain');   // อัปเดตสถานะ
+  await owner.click('#statusList button:has-text("ดูสลิป")');
+  await owner.click('#statusList button:has-text("เงินเข้าแล้ว")');
   await owner.waitForSelector('#statusList .pill.confirmed');
   assert.match(await hint(owner), /จ่ายแล้ว 1 จาก 3 คน/);
-  log('owner: inline slip review + confirm; hint shows paid 1/3');
+  log('owner: reject → guest resends → confirm; hint shows paid 1/3');
 
   // ---- 9. Guest sees confirmed; remembered after reload ----
   await guest.click('#actionBack');   // 🔄

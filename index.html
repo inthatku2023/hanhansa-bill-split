@@ -119,6 +119,7 @@
         .slip-box { width: 100%; margin-top: 4px; padding: 12px; border: 1px solid #cfe3d0; border-radius: 14px; }
         .slip-box a { display: block; }
         .slip-box img { max-height: 340px; }
+        .slip-box .two { margin-top: 10px; }
         .owner-link summary { font-weight: 850; cursor: pointer; }
         .owner-link .two { margin-top: 10px; }
 
@@ -991,19 +992,26 @@
     link.append(img);
     box.append(link, el('p', 'muted', 'แตะรูปเพื่อดูเต็มจอ'));
     if (member.payment_status === 'submitted') {
-      const ok = button('btn wide', 'เงินเข้าแล้ว ยืนยัน', async () => {
-        if (!window.confirm('เช็กในแอปธนาคารแล้วว่ามีเงิน ' + money(member.amount_to_pay) + ' จาก ' + member.member_name + ' เข้ามาจริง?')) return;
-        ok.disabled = true;
+      const decide = (action, question, failText) => async () => {
+        if (!window.confirm(question)) return;
+        actions.querySelectorAll('button').forEach(b => { b.disabled = true; });
         try {
-          await api({ action: 'confirm-payment', room_code: room.room_code, owner_token: room.owner_token, member_id: member.id });
+          await api({ action, room_code: room.room_code, owner_token: room.owner_token, member_id: member.id });
           openSlip = null;
           await loadCollect();
         } catch (e) {
-          alert('ยืนยันไม่สำเร็จ: ' + e.message);
-          ok.disabled = false;
+          alert(failText + e.message);
+          actions.querySelectorAll('button').forEach(b => { b.disabled = false; });
         }
-      });
-      box.append(ok);
+      };
+      const actions = el('div', 'two');
+      actions.append(
+        button('btn danger', 'สลิปไม่ถูก', decide('reject-payment',
+          'ให้ ' + member.member_name + ' แนบสลิปใหม่?', 'ทำรายการไม่สำเร็จ: ')),
+        button('btn', 'เงินเข้าแล้ว', decide('confirm-payment',
+          'เช็กในแอปธนาคารแล้วว่ามีเงิน ' + money(member.amount_to_pay) + ' จาก ' + member.member_name + ' เข้ามาจริง?', 'ยืนยันไม่สำเร็จ: ')),
+      );
+      box.append(actions);
     }
     return box;
   }

@@ -1,5 +1,5 @@
 // Local mock of the hanhansa-api / hanhansa-ocr Edge Functions, for UI testing only.
-// It mirrors the request/response shapes the frontend uses; it is NOT the production backend.
+// It follows supabase/functions/hanhansa-api closely enough for UI tests; it is not the real backend.
 // Usage: node tests/mock-server.mjs [port]   then open http://127.0.0.1:<port>/
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -9,13 +9,13 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.argv[2] || process.env.PORT || 8787);
-const CODE_DIGITS = Number(process.env.MOCK_CODE_DIGITS || 8);
+const CODE_DIGITS = Number(process.env.MOCK_CODE_DIGITS || 4);
 const SIGNED_URL_TTL_MS = Number(process.env.MOCK_SIGNED_TTL_MS || 60 * 60 * 1000);
 
 const rooms = new Map();   // room_code -> room
 const files = new Map();   // file id -> { mime, buffer }
 
-const round2 = n => Math.round(n * 100) / 100;
+const round2 = n => Math.sign(n) * Math.round(Math.abs(n) * 100 + 1e-6) / 100;
 
 function storeDataUrl(dataUrl) {
   const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
@@ -42,7 +42,7 @@ const actions = {
   },
   'save-bill'(body, room) {
     owner(body, room);
-    if (room.published) return [409, { error: 'บิลนี้บันทึกแล้ว' }];
+    if (room.published) return [409, { error: 'ห้องนี้บันทึกบิลไปแล้ว' }];
     const svc = body.service ? Number(body.service_rate) / 100 : 0;
     const vat = body.vat === false ? 0 : (body.vat_rate == null ? 7 : Number(body.vat_rate)) / 100;
     const mult = (1 + svc) * (1 + vat);
@@ -56,28 +56,26 @@ const actions = {
     return [200, { room_code: room.code }];
   },
   'join-room'(body, room) {
-    if (!room.published) return [404, { error: 'ห้องนี้ยังไม่พร้อม ลองใหม่อีกครั้ง' }];
-    return [200, { room_code: room.code, members: memberView(room), grand_total: room.grand_total }];
+    return actions.status(body, room);
   },
   status(body, room) {
     return [200, { room_code: room.code, members: memberView(room), grand_total: room.grand_total || 0 }];
   },
   'submit-payment'(body, room) {
     const m = room.members.find(x => x.id === body.member_id);
-    if (!m) return [404, { error: 'ไม่พบสมาชิก' }];
-    if (m.status === 'confirmed') return [409, { error: 'ยืนยันการจ่ายแล้ว' }];
+    if (!m) return [404, { error: 'ไม่พบชื่อนี้ในห้อง' }];
+    if (m.status === 'confirmed') return [409, { error: 'คนเปิดบิลยืนยันยอดนี้แล้ว ไม่ต้องส่งสลิปอีก' }];
     const id = storeDataUrl(body.slip_base64);
     room.payments = room.payments.filter(p => p.member_id !== m.id);
     room.payments.push({ member_id: m.id, slip: id });
     m.status = 'submitted';
-    return [200, { message: 'ส่งสลิปแล้ว รอผู้เปิดบิลตรวจสอบ' }];
+    return [201, { message: 'ส่งสลิปแล้ว รอคนเปิดบิลเช็กยอด' }];
   },
   'confirm-payment'(body, room) {
-    owner(body, room);
-    const m = room.members.find(x => x.id === body.member_id);
-    if (!m) return [404, { error: 'ไม่พบสมาชิก' }];
-    m.status = 'confirmed';
-    return [200, { ok: true }];
+    return decide(body, room, 'confirmed');
+  },
+  'reject-payment'(body, room) {
+    return decide(body, room, 'rejected');
   },
   'upload-qr'(body, room) {
     owner(body, room);
@@ -99,7 +97,15 @@ const actions = {
 };
 
 function owner(body, room) {
-  if (body.owner_token !== room.token) throw Object.assign(Error('ไม่มีสิทธิ์'), { status: 403 });
+  if (body.owner_token !== room.token) throw Object.assign(Error('ไม่มีสิทธิ์ทำรายการนี้ ต้องเป็นคนเปิดบิล'), { status: 403 });
+}
+
+function decide(body, room, next) {
+  owner(body, room);
+  const m = room.members.find(x => x.id === body.member_id);
+  if (!m || m.status !== 'submitted') return [404, { error: 'ไม่มีสลิปที่รอตรวจ' }];
+  m.status = next;
+  return [200, next === 'confirmed' ? { confirmed: true } : { rejected: true }];
 }
 
 async function readJson(req) {
@@ -142,9 +148,9 @@ const server = http.createServer(async (req, res) => {
       if (req.headers.apikey !== 'mock-publishable-key') return send(res, 401, { error: 'unauthorized' });
       const body = await readJson(req);
       const handler = actions[body.action];
-      if (!handler) return send(res, 400, { error: 'Unknown action' });
+      if (!handler) return send(res, 400, { error: 'ไม่รู้จักคำสั่งนี้' });
       const room = body.action === 'create-room' ? null : rooms.get(String(body.room_code || ''));
-      if (body.action !== 'create-room' && !room) return send(res, 404, { error: 'ไม่พบห้องนี้' });
+      if (body.action !== 'create-room' && !room) return send(res, 404, { error: 'ไม่พบห้องนี้ เช็กรหัสอีกครั้ง' });
       const [status, out] = handler(body, room);
       return send(res, status, out);
     }

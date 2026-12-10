@@ -90,18 +90,21 @@ The request and response formats for every API action are in [`docs/API_CONTRACT
 .
 ├── index.html                  # The whole frontend (markup, styles, script)
 ├── vendor/qrcode-generator.js  # QR encoder for join codes (MIT, Kazuhiko Arase)
+├── supabase/
+│   ├── functions/hanhansa-api/ # Rooms, bills, payments
+│   ├── functions/hanhansa-ocr/ # Receipt reading
+│   └── migrations/             # Database changes, in order
 ├── docs/
 │   ├── API_CONTRACT.md         # Edge Function API contract + backend plan
 │   └── images/                 # README screenshots
 ├── tests/
 │   ├── mock-server.mjs         # Local mock of the Edge Functions
-│   └── e2e.mjs                 # Playwright end-to-end test (owner + guest)
+│   ├── e2e.mjs                 # Playwright end-to-end test (owner + guest)
+│   └── api-smoke.mjs           # Checks a deployed hanhansa-api against the contract
 ├── .github/workflows/deploy.yml
 ├── .env.example                # Configuration template (no real values)
 └── package.json                # Dev tooling only (tests, local server)
 ```
-
-> The Edge Function sources are not in this repository yet. See [Roadmap](#roadmap).
 
 ## Getting started
 
@@ -134,28 +137,37 @@ Copy `.env.example` to `.env` for local use. `.env` and `config.js` are git-igno
 
 **Frontend:** every push to `main` runs [`deploy.yml`](.github/workflows/deploy.yml). The workflow generates `config.js` from the repository secrets and publishes `index.html` and `vendor/` to GitHub Pages.
 
-**Edge Functions** (from a checkout that contains `supabase/functions/`):
+**Database:** run the files in `supabase/migrations/` in order (SQL editor or `supabase db push`). They are safe to run again.
+
+**Edge Functions:** both run with JWT verification off, because guests have no login.
 
 ```bash
 supabase secrets set --env-file .env
-supabase functions deploy hanhansa-api
-supabase functions deploy hanhansa-ocr
+supabase functions deploy hanhansa-api --no-verify-jwt
+supabase functions deploy hanhansa-ocr --no-verify-jwt
+```
+
+After deploying, run the API check against the live project. It creates two throwaway rooms and prints their codes so you can delete them:
+
+```bash
+API_URL=https://<project-ref>.supabase.co/functions/v1/hanhansa-api npm run test:api
 ```
 
 ## Testing
 
 ```bash
-npm test               # full owner + guest flow, 8-digit room codes
-npm run test:4digit    # same flow with 4-digit room codes
+npm test                   # full owner + guest flow, 4-digit room codes
+npm run test:8digit        # same flow with 8-digit codes (rooms made before V7)
 E2E_SHOTS=shots npm test   # also save screenshots
 ```
 
-The end-to-end test drives two iPhone-sized browsers (owner and guest) against the mock backend: menu classification (45 names), Service/VAT totals, Food Quest, saving the bill, payment QR upload, decoding the room QR, slip upload, confirmation and reload recovery.
+The end-to-end test drives two iPhone-sized browsers (owner and guest) against the mock backend: menu classification (45 names), Service/VAT totals, Food Quest, saving the bill, payment QR upload, decoding the room QR, slip upload, rejecting and confirming a slip, and reload recovery.
 
-The tests do not touch the real Supabase project, so check the live site after each backend deployment.
+These tests never touch the real Supabase project; `npm run test:api` is the one that does.
 
 ## Security & privacy
 
+- Room codes are 4 digits and rooms expire after 14 days, so a code can be reused later. Each IP gets 30 wrong codes per 10 minutes, which keeps people from scanning for rooms. Room creation, slip uploads and receipt scans are rate-limited too.
 - There are no accounts. The owner's browser keeps an `owner_token` in local storage, and owner-only actions require it.
 - The owner link puts the token in the URL fragment (`#owner=…&key=…`), which browsers do not send to servers. The app strips it from the address bar and checks it with an owner-only call before replacing a saved token. Anyone with the link can act as the owner, so the app warns against sharing it.
 - Payment QRs and slips live in a private bucket and are shown through short-lived signed URLs, refreshed when they expire.
@@ -164,12 +176,13 @@ The tests do not touch the real Supabase project, so check the live site after e
 
 ## Roadmap
 
-- [ ] Add the deployed Edge Function sources and database schema to `supabase/`
-- [ ] 4-digit room codes, with uniqueness among active rooms, room expiry and rate limiting
-- [ ] Use the `vat` / `vat_rate` fields in `save-bill`; consistent satang rounding
-- [ ] `reject-payment` action; one active slip per member (no duplicate submissions)
-- [ ] Transactional `save-bill`; refuse edits after publishing
-- [ ] Rate limiting and stronger guest authorisation on public actions
+- [x] Edge Function sources and migrations in `supabase/`
+- [x] 4-digit room codes with expiry and rate limiting
+- [x] Service/VAT settings saved with the bill; satang rounding matches the app
+- [x] Owner can reject a slip; one slip per person, locked once confirmed
+- [x] `save-bill` runs in one transaction and refuses a second save
+- [ ] Remove photos of expired rooms from storage
+- [ ] Let the owner edit a bill after saving it
 
 ## Acknowledgements
 
