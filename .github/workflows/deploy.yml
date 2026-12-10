@@ -2,7 +2,8 @@ name: Deploy Hanhansa
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -23,10 +24,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Generate config.js
+      - name: Generate Supabase config
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
@@ -35,33 +36,40 @@ jobs:
           import json
           import os
 
+          url = os.environ.get("SUPABASE_URL", "").strip()
+          key = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip()
+
+          if not url or not key:
+              raise SystemExit("Missing Supabase GitHub Secrets")
+
           config = {
-              "SUPABASE_URL": os.environ["SUPABASE_URL"],
-              "SUPABASE_PUBLISHABLE_KEY":
-                  os.environ["SUPABASE_PUBLISHABLE_KEY"]
+              "SUPABASE_URL": url,
+              "SUPABASE_PUBLISHABLE_KEY": key
           }
 
-          with open("config.js", "w") as f:
-              f.write(
-                  "window.APP_CONFIG = "
-                  + json.dumps(config)
-                  + ";"
-              )
+          with open("config.js", "w", encoding="utf-8") as f:
+              f.write("window.APP_CONFIG = ")
+              f.write(json.dumps(config))
+              f.write(";")
           PY
 
       - name: Prepare website
         run: |
           mkdir -p public
-          cp index.html config.js public/
+          cp index.html public/index.html
+          cp config.js public/config.js
+          touch public/.nojekyll
+          test -s public/index.html
+          test -s public/config.js
 
-      - name: Setup Pages
+      - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload artifact
+      - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: public
+          path: ./public
 
-      - name: Deploy
+      - name: Deploy GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
