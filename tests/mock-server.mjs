@@ -15,6 +15,10 @@ const SIGNED_URL_TTL_MS = Number(process.env.MOCK_SIGNED_TTL_MS || 60 * 60 * 100
 const rooms = new Map();   // room_code -> room
 const files = new Map();   // file id -> { mime, buffer }
 
+// What the mock "reads" from images. Tests change it through POST /__mock/reads.
+// slip: null reads every slip as paying the full amount to the room's receiver name.
+let reads = { qrName: null, slip: null };
+
 const round2 = n => Math.sign(n) * Math.round(Math.abs(n) * 100 + 1e-6) / 100;
 
 function storeDataUrl(dataUrl) {
@@ -36,7 +40,7 @@ const actions = {
   'create-room'() {
     let code;
     do { code = String(randomInt(0, 10 ** CODE_DIGITS)).padStart(CODE_DIGITS, '0'); } while (rooms.has(code));
-    const room = { code, token: randomUUID(), members: [], published: false, qr: null, payments: [] };
+    const room = { code, token: randomUUID(), members: [], published: false, qr: null, payments: [], receiver: null, created: Date.now() };
     rooms.set(code, room);
     return [201, { room_code: code, owner_token: room.token }];
   },
@@ -65,10 +69,15 @@ const actions = {
     if (!m) return [404, { error: 'ไม่พบชื่อนี้ในห้อง' }];
     if (m.status === 'confirmed') return [409, { error: 'คนเปิดบิลยืนยันยอดนี้แล้ว ไม่ต้องส่งสลิปอีก' }];
     const id = storeDataUrl(body.slip_base64);
+    const check = checkSlip(room, m);
     room.payments = room.payments.filter(p => p.member_id !== m.id);
-    room.payments.push({ member_id: m.id, slip: id });
+    room.payments.push({ member_id: m.id, slip: id, ref: check.ref, reasons: check.reasons, verified_by: check.passed ? 'auto' : null });
+    if (check.passed) {
+      m.status = 'confirmed';
+      return [201, { status: 'confirmed', verified_by: 'auto', message: 'ยอดและชื่อผู้รับตรง จ่ายเรียบร้อย ✅' }];
+    }
     m.status = 'submitted';
-    return [201, { message: 'ส่งสลิปแล้ว รอคนเปิดบิลเช็กยอด' }];
+    return [201, { status: 'submitted', reasons: check.reasons, message: 'ส่งสลิปแล้ว รอคนเปิดบิลเช็กยอด' }];
   },
   'confirm-payment'(body, room) {
     return decide(body, room, 'confirmed');
@@ -82,15 +91,24 @@ const actions = {
     return [200, { qr_url: signedUrl(room.qr) }];
   },
   'get-qr'(body, room) {
-    return [200, { qr_url: room.qr ? signedUrl(room.qr) : null }];
+    return [200, { qr_url: room.qr ? signedUrl(room.qr) : null, receiver_name: room.receiver }];
+  },
+  'set-receiver'(body, room) {
+    owner(body, room);
+    room.receiver = String(body.receiver_name || '').replace(/\s+/g, ' ').trim() || null;
+    return [200, { saved: true, receiver_name: room.receiver }];
   },
   'owner-slips'(body, room) {
     owner(body, room);
     return [200, {
       payments: room.payments.map(p => {
         const m = room.members.find(x => x.id === p.member_id);
-        return { member_id: m.id, member_name: m.name, amount: m.amount, payment_status: m.status, slip_url: signedUrl(p.slip) };
+        return {
+          member_id: m.id, member_name: m.name, amount: m.amount, payment_status: m.status, slip_url: signedUrl(p.slip),
+          verified_by: m.status === 'confirmed' ? p.verified_by : null, check_reasons: p.reasons || [],
+        };
       }),
+      receiver_name: room.receiver,
     }];
   },
 };
@@ -124,10 +142,40 @@ function owner(body, room) {
   if (body.owner_token !== room.token) throw Object.assign(Error('ไม่มีสิทธิ์ทำรายการนี้ ต้องเป็นคนเปิดบิล'), { status: 403 });
 }
 
+// Same rules as checkSlip() in the real function, with the image "read" from `reads`.
+const TITLE_RE = /^(นางสาว|นาง|นาย|น\.ส\.?|ด\.ช\.?|ด\.ญ\.?|mrs\.?|mr\.?|ms\.?|miss)\s*/i;
+const nameTokens = v => v.toLowerCase().replace(TITLE_RE, '').replace(/[.*•×_-]+$/g, '').replace(/[.,]/g, ' ')
+  .split(/\s+/).map(t => t.replace(/[*•×_]+/g, '')).filter(Boolean);
+function sameName(expected, printed) {
+  const want = nameTokens(expected), got = nameTokens(printed);
+  if (!want.length || !got.length) return false;
+  const prefix = (a, b) => a.length >= 2 && b.length >= 2 && (a.startsWith(b) || b.startsWith(a));
+  if (!(want[0] === got[0] || prefix(want[0], got[0]))) return false;
+  return want.length < 2 || got.length < 2 || want[1].startsWith(got[1]) || got[1].startsWith(want[1]);
+}
+function checkSlip(room, m) {
+  if (!room.receiver) return { passed: false, ref: null, reasons: ['คนเปิดบิลยังไม่ได้ใส่ชื่อบัญชีรับเงิน'] };
+  const read = { is_slip: true, amount: m.amount, receiver_name: room.receiver, ref: randomUUID().slice(0, 12), ...(reads.slip || {}) };
+  const reasons = [];
+  const ref = read.ref ? String(read.ref).replace(/[\s-]/g, '').toUpperCase() : null;
+  if (read.is_slip === false) reasons.push('รูปนี้ไม่ใช่สลิปโอนเงิน');
+  else {
+    if (!(read.amount > 0)) reasons.push('อ่านยอดในสลิปไม่ได้');
+    else if (read.amount + 0.009 < m.amount) reasons.push(`ยอดในสลิป ${read.amount.toFixed(2)} บาท น้อยกว่ายอดที่ต้องจ่าย ${m.amount.toFixed(2)} บาท`);
+    if (!read.receiver_name) reasons.push('อ่านชื่อผู้รับในสลิปไม่ได้');
+    else if (!sameName(room.receiver, read.receiver_name)) reasons.push(`ชื่อผู้รับในสลิป (${read.receiver_name}) ไม่ตรงกับ ${room.receiver}`);
+    if (ref && [...rooms.values()].some(r => r.payments.some(p => p.ref === ref && p.member_id !== m.id))) reasons.push('สลิปนี้เคยใช้จ่ายไปแล้ว');
+  }
+  return { passed: !reasons.length, ref, reasons };
+}
+
 function decide(body, room, next) {
   owner(body, room);
   const m = room.members.find(x => x.id === body.member_id);
-  if (!m || m.status !== 'submitted') return [404, { error: 'ไม่มีสลิปที่รอตรวจ' }];
+  const allowed = next === 'confirmed' ? ['submitted'] : ['submitted', 'confirmed'];
+  if (!m || !allowed.includes(m.status)) return [404, { error: 'ไม่มีสลิปที่รอตรวจ' }];
+  const p = room.payments.find(x => x.member_id === m.id);
+  if (p) p.verified_by = next === 'confirmed' ? 'owner' : null;
   m.status = next;
   return [200, next === 'confirmed' ? { confirmed: true } : { rejected: true }];
 }
@@ -161,7 +209,13 @@ const server = http.createServer(async (req, res) => {
       if (!file || Number(url.searchParams.get('exp')) < Date.now()) return send(res, 403, { error: 'expired' });
       return send(res, 200, file.buffer, file.mime);
     }
+    if (req.method === 'POST' && url.pathname === '/__mock/reads') {
+      reads = { qrName: null, slip: null, ...(await readJson(req)) };
+      return send(res, 200, reads);
+    }
     if (req.method === 'POST' && url.pathname === '/functions/v1/hanhansa-ocr') {
+      const body = await readJson(req);
+      if (body.mode === 'qr-name') return send(res, 200, { account_name: reads.qrName });
       return send(res, 200, {
         restaurant: 'ร้านทดสอบ', items_total: 420, subtotal: 420, grand_total: 494.34, service_charge: 42, vat: 32.34,
         delivery_fee: null, platform_fee: null, discount: null,

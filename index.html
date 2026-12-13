@@ -157,6 +157,13 @@
         .slip-box a { display: block; }
         .slip-box img { max-height: 340px; }
         .slip-box .two { margin-top: 10px; }
+        .receiver { margin: 4px 0 8px; text-align: left; }
+        .receiver .muted { margin: 6px 0 0; }
+        .receiver label { display: block; margin-bottom: 6px; font-weight: 850; }
+        .inline { display: flex; gap: 8px; }
+        .inline .btn { flex: none; width: auto; padding-left: 16px; padding-right: 16px; }
+        .auto-tag { color: #5d7363; font-size: 12px; font-weight: 800; }
+        .check-note { width: 100%; margin: 0; color: #8a5a00; font-size: 13px; }
         .owner-link summary { font-weight: 850; cursor: pointer; }
         .owner-link .two { margin-top: 10px; }
 
@@ -300,6 +307,11 @@
                 <div class="card tab-panel" data-tab="qr">
                     <h2>QR รับเงิน</h2>
                     <p class="muted">รูป QR พร้อมเพย์หรือบัญชีธนาคาร เพื่อนจะสแกนจ่ายจากรูปนี้</p>
+                    <div class="receiver">
+                        <label for="receiverName">ชื่อบัญชีที่รับเงิน</label>
+                        <div class="inline"><input id="receiverName" class="input" maxlength="80" placeholder="เช่น สมชาย ใจดี" enterkeyhint="done"><button id="saveReceiver" type="button" class="btn">บันทึก</button></div>
+                        <p id="receiverHint" class="muted">ใส่ไว้ ระบบจะเช็กยอดกับชื่อในสลิปให้เอง</p>
+                    </div>
                     <div id="payQrPreview" class="qr-image"></div>
                     <label class="btn wide center" for="payQrFile" id="payQrPick" style="display:block">เลือกรูป QR</label>
                     <input id="payQrFile" type="file" accept="image/*" class="visually-hidden" tabindex="-1">
@@ -315,7 +327,7 @@
                 </div>
                 <div class="card tab-panel hidden" data-tab="status">
                     <div id="statusList"></div>
-                    <p class="muted">สลิปปลอมกันได้ยาก เช็กในแอปธนาคารก่อนกดยืนยันทุกครั้ง</p>
+                    <p class="muted">🤖 ระบบเช็กยอดกับชื่อจากรูปสลิปให้ ถ้าเงินไม่เข้าจริง กดดูสลิปแล้วยกเลิกได้</p>
                 </div>
                 <details class="card owner-link" id="ownerLinkCard">
                     <summary>🔐 ลิงก์เจ้าของห้อง</summary>
@@ -351,6 +363,7 @@
                 <div id="due" class="total"></div>
                 <div class="card center">
                     <h2>สแกนจ่ายที่ QR นี้</h2>
+                    <p id="guestReceiver" class="muted hidden"></p>
                     <div id="guestQr" class="qr-image"></div>
                     <ol class="guide">
                         <li>กดค้างที่ QR แล้วบันทึกรูป</li>
@@ -694,6 +707,7 @@
     hostHasQr = null; collectTab = null; collectData = null; openSlip = null;
     $('payQrPreview').replaceChildren();
     $('payQrStatus').textContent = '';
+    $('receiverName').value = r.receiver_name || '';
     $('statusList').replaceChildren(el('p', 'muted', 'กำลังโหลด…'));
     $('joinLink').textContent = '';
     $('receiptScanStatus').textContent = '';
@@ -1231,8 +1245,14 @@
       const row = el('div', 'status-row');
       const left = el('span', null, m.member_name + ' · ');
       left.append(el('b', null, money(m.amount_to_pay)));
-      row.append(left, statusPill(m.payment_status));
       const slip = collectData.slips[String(m.id)];
+      const pill = el('span', null);
+      pill.append(statusPill(m.payment_status));
+      if (m.payment_status === 'confirmed' && slip && slip.verified_by === 'auto') pill.append(' ', el('span', 'auto-tag', '🤖 อัตโนมัติ'));
+      row.append(left, pill);
+      if (m.payment_status === 'submitted' && slip && slip.check_reasons && slip.check_reasons.length) {
+        row.append(el('p', 'check-note', '⚠️ ' + slip.check_reasons.join(' · ')));
+      }
       if (slip && slip.slip_url) {
         const open = openSlip === String(m.id);
         const primary = m.payment_status === 'submitted' && !open;
@@ -1258,20 +1278,26 @@
     img.src = slip.slip_url;
     link.append(img);
     box.append(link, el('p', 'muted', 'แตะรูปเพื่อดูเต็มจอ'));
+    const decide = (action, question, failText) => async () => {
+      if (!window.confirm(question)) return;
+      actions.querySelectorAll('button').forEach(b => { b.disabled = true; });
+      try {
+        await api({ action, room_code: room.room_code, owner_token: room.owner_token, member_id: member.id });
+        openSlip = null;
+        await loadCollect();
+      } catch (e) {
+        alert(failText + e.message);
+        actions.querySelectorAll('button').forEach(b => { b.disabled = false; });
+      }
+    };
+    const actions = el('div', 'two');
+    if (member.payment_status === 'confirmed') {
+      actions.append(button('btn danger', 'ยกเลิก เงินไม่เข้า', decide('reject-payment',
+        'ยกเลิกยอดของ ' + member.member_name + '? เพื่อนจะต้องแนบสลิปใหม่', 'ทำรายการไม่สำเร็จ: ')));
+      actions.firstChild.style.gridColumn = '1 / -1';
+      box.append(actions);
+    }
     if (member.payment_status === 'submitted') {
-      const decide = (action, question, failText) => async () => {
-        if (!window.confirm(question)) return;
-        actions.querySelectorAll('button').forEach(b => { b.disabled = true; });
-        try {
-          await api({ action, room_code: room.room_code, owner_token: room.owner_token, member_id: member.id });
-          openSlip = null;
-          await loadCollect();
-        } catch (e) {
-          alert(failText + e.message);
-          actions.querySelectorAll('button').forEach(b => { b.disabled = false; });
-        }
-      };
-      const actions = el('div', 'two');
       actions.append(
         button('btn danger', 'สลิปไม่ถูก', decide('reject-payment',
           'ให้ ' + member.member_name + ' แนบสลิปใหม่?', 'ทำรายการไม่สำเร็จ: ')),
@@ -1311,6 +1337,10 @@
       const data = await api({ action: 'get-qr', room_code: room.room_code });
       hostHasQr = !!data.qr_url;
       if (data.qr_url) showImage($('payQrPreview'), data.qr_url, 'QR รับเงิน');
+      if (data.receiver_name && document.activeElement !== $('receiverName')) {
+        $('receiverName').value = data.receiver_name;
+        room.receiver_name = data.receiver_name;
+      }
     } catch (e) {
       hostHasQr = false;
     }
@@ -1325,14 +1355,47 @@
       if (data.qr_url) showImage($('payQrPreview'), data.qr_url, 'QR รับเงิน');
       hostHasQr = true;
       $('payQrStatus').textContent = '';
-      hostMessage('บันทึก QR แล้ว ให้เพื่อนสแกนเข้าห้องได้เลย');
-      collectTab = 'invite';
+      if (!$('receiverName').value.trim()) await readReceiverName(image_data_url);
+      if ($('receiverName').value.trim()) {
+        hostMessage('บันทึก QR แล้ว ให้เพื่อนสแกนเข้าห้องได้เลย');
+        collectTab = 'invite';
+      } else {
+        $('receiverHint').textContent = 'ใส่ชื่อบัญชีไว้ ระบบจะเช็กสลิปให้อัตโนมัติ ถ้าไม่ใส่ต้องเช็กเอง';
+      }
       renderCollect();
     } catch (e) {
       $('payQrStatus').textContent = e.message;
     } finally {
       $('payQrFile').value = '';
     }
+  }
+
+  async function saveReceiver(name, note) {
+    const hint = $('receiverHint');
+    hint.textContent = 'กำลังบันทึก…';
+    try {
+      const data = await api({ action: 'set-receiver', room_code: room.room_code, owner_token: room.owner_token, receiver_name: name });
+      room.receiver_name = data.receiver_name || '';
+      $('receiverName').value = room.receiver_name;
+      persist();
+      hint.textContent = note || (room.receiver_name ? '✅ บันทึกแล้ว ระบบจะเช็กชื่อนี้ในสลิป' : 'ไม่ได้ใส่ชื่อ ต้องเช็กสลิปเอง');
+    } catch (e) {
+      hint.textContent = e.message;
+    }
+  }
+
+  // Many bank QR images print the account name; offer it so the owner does not have to type.
+  async function readReceiverName(image_data_url) {
+    $('receiverHint').textContent = 'กำลังอ่านชื่อบัญชีจาก QR…';
+    try {
+      const data = await postJSON(OCR_API, { mode: 'qr-name', room_code: room.room_code, owner_token: room.owner_token, image_data_url });
+      if (data.account_name) {
+        $('receiverName').value = data.account_name;
+        await saveReceiver(data.account_name, '✅ อ่านชื่อจาก QR แล้ว ถ้าไม่ตรงแก้แล้วกดบันทึก');
+        return;
+      }
+    } catch (e) { /* the owner can type it */ }
+    $('receiverHint').textContent = 'ใส่ไว้ ระบบจะเช็กยอดกับชื่อในสลิปให้เอง';
   }
 
   const guestMessage = text => { $('guestMessage').textContent = text; };
@@ -1384,7 +1447,7 @@
     if (!(Number(m.amount_to_pay) > 0)) {
       setAction({ hint: 'รอบนี้ไม่มียอดต้องจ่าย', back: refresh, main: done('ไม่ต้องจ่าย') });
     } else if (status === 'confirmed') {
-      setAction({ hint: 'คนเปิดบิลยืนยันแล้ว', back: refresh, main: done('จ่ายเรียบร้อย ✅') });
+      setAction({ hint: 'ได้รับยอดนี้แล้ว', back: refresh, main: done('จ่ายเรียบร้อย ✅') });
     } else if (status === 'submitted') {
       setAction({ hint: 'รอคนเปิดบิลเช็กยอด ถ้าแนบรูปผิดส่งใหม่ได้', back: refresh, main: { label: 'ส่งสลิปใหม่', fn: pick } });
     } else if (status === 'rejected') {
@@ -1401,6 +1464,8 @@
     target.replaceChildren(el('p', 'muted', 'กำลังโหลด QR…'));
     try {
       const data = await api({ action: 'get-qr', room_code: guestData.room_code });
+      $('guestReceiver').textContent = data.receiver_name ? 'โอนเข้า: ' + data.receiver_name : '';
+      $('guestReceiver').classList.toggle('hidden', !data.receiver_name);
       if (!data.qr_url) { target.replaceChildren(el('p', 'muted', 'คนเปิดบิลยังไม่ได้ใส่ QR รอสักพักแล้วกด 🔄')); return; }
       // Signed URLs expire; fetch a fresh one once before giving up.
       showImage(target, data.qr_url, 'QR รับเงิน', retry ? () => loadGuestQR(false) : failed);
@@ -1455,12 +1520,15 @@
   async function submitSlip(file) {
     const m = currentMember();
     if (!m || !file) return;
-    busy($('actionMain'), 'กำลังส่ง…');
+    busy($('actionMain'), 'กำลังเช็กสลิป…');
     guestMessage('');
     try {
       const slip_base64 = await imageToJpeg(file, 1600, 0.88);
       const result = await api({ action: 'submit-payment', room_code: guestData.room_code, member_id: m.id, slip_base64 });
-      guestMessage(result.message || 'ส่งสลิปแล้ว รอคนเปิดบิลเช็ก');
+      const reasons = Array.isArray(result.reasons) ? result.reasons : [];
+      guestMessage(result.status === 'confirmed' ? (result.message || 'จ่ายเรียบร้อย ✅')
+        : reasons.length ? 'เช็กอัตโนมัติไม่ผ่าน: ' + reasons[0] + ' รอคนเปิดบิลดู หรือส่งสลิปใหม่'
+          : (result.message || 'ส่งสลิปแล้ว รอคนเปิดบิลเช็ก'));
       try { await refreshGuest(); } catch (e) { /* best effort */ }
     } catch (e) {
       guestMessage(e.message);
@@ -1726,6 +1794,8 @@
     renderHost();
   });
 
+  $('saveReceiver').addEventListener('click', () => saveReceiver($('receiverName').value.replace(/\s+/g, ' ').trim()));
+  $('receiverName').addEventListener('keydown', e => { if (e.key === 'Enter') $('saveReceiver').click(); });
   $('payQrFile').addEventListener('change', () => { const f = $('payQrFile').files[0]; if (f) uploadPaymentQr(f); });
 
   $('joinCode').oninput = () => { $('joinCode').value = $('joinCode').value.replace(/\D/g, '').slice(0, 8); };

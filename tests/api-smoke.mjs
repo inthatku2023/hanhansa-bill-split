@@ -2,8 +2,10 @@
 // Creates throwaway rooms; prints their codes so they can be removed afterwards.
 //   API_URL=https://<ref>.supabase.co/functions/v1/hanhansa-api-staging node tests/api-smoke.mjs
 //   OCR_URL=... also runs one real receipt read (costs one LLM call)
+//   SLIP_TEST=1 also sends rendered test slips through the automatic check (about 5 LLM calls)
 import assert from 'node:assert/strict';
 import { deflateSync } from 'node:zlib';
+import { createRequire } from 'node:module';
 
 const API_URL = process.env.API_URL;
 const OCR_URL = process.env.OCR_URL;
@@ -42,6 +44,24 @@ function png(width, height, rgb) {
   return 'data:image/png;base64,' + Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0)),
   ]).toString('base64');
+}
+
+// A made-up transfer slip ("ธนาคารทดสอบ" is not a real bank), rendered to a PNG data URL.
+async function renderSlip(page, { to, amount, ref }) {
+  const now = new Date(Date.now() + 7 * 3600_000);
+  const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const when = `${now.getUTCDate()} ${months[now.getUTCMonth()]} ${(now.getUTCFullYear() + 543) % 100} ${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')} น.`;
+  await page.setContent(`<body style="margin:0;font-family:sans-serif;background:#fff">
+    <div style="width:360px;padding:24px;line-height:1.6">
+      <div style="font-size:22px;font-weight:bold;color:#1a7f37">✓ โอนเงินสำเร็จ</div>
+      <div style="color:#555">${when}</div><hr>
+      <div style="color:#777">จาก</div><div><b>นาย ทดสอบ ระบบ</b><br>ธนาคารทดสอบ xxx-x-x1234-x</div>
+      <div style="color:#777;margin-top:10px">ไปยัง</div><div><b>${to}</b><br>ธนาคารทดสอบ xxx-x-x5678-x</div><hr>
+      <div style="color:#777">จำนวนเงิน</div><div style="font-size:26px;font-weight:bold">${amount.toFixed(2)} บาท</div>
+      <div style="color:#777;margin-top:10px">เลขที่รายการ: ${ref}</div>
+    </div></body>`);
+  const shot = await page.locator('div').first().screenshot({ type: 'png' });
+  return 'data:image/png;base64,' + shot.toString('base64');
 }
 
 const created = [];
@@ -153,6 +173,62 @@ try {
   assert.equal((await api({ action: 'confirm-payment', ...owner, member_id: me.id })).status, 404);
   assert.equal((await api({ action: 'submit-payment', room_code: room.room_code, member_id: 'nope', slip_base64: png(1, 1, [0, 0, 0]) })).status, 404);
   console.log('✔ slips: replace, reject, resubmit, confirm, locked after confirm');
+
+  // receiver name
+  assert.equal((await api({ action: 'set-receiver', room_code: room.room_code, owner_token: 'x'.repeat(40), receiver_name: 'x' })).status, 403);
+  assert.equal((await ok({ action: 'set-receiver', ...owner, receiver_name: '  สมชาย   ใจดี ' })).receiver_name, 'สมชาย ใจดี');
+  assert.equal((await ok({ action: 'get-qr', room_code: room.room_code })).receiver_name, 'สมชาย ใจดี');
+  assert.equal((await ok({ action: 'owner-slips', ...owner })).receiver_name, 'สมชาย ใจดี');
+  console.log('✔ set-receiver (owner only); guests see the name with the QR');
+
+  if (process.env.SLIP_TEST) {
+    const { chromium } = createRequire(import.meta.url)('playwright');
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      const beam = joined.members[2];
+      const pay = async (m, image) => {
+        const r = await api({ action: 'submit-payment', room_code: room.room_code, member_id: m.id, slip_base64: image });
+        assert.equal(r.status, 201, JSON.stringify(r.data));
+        return r.data;
+      };
+      const ref = () => '2026' + String(Date.now()).slice(-9) + String(Math.floor(Math.random() * 1e6)).padStart(6, '0');
+      const good = await renderSlip(page, { to: 'นาย สมชาย ใ', amount: 85.43, ref: ref() });
+      const okSlip = await pay(beam, good);
+      assert.equal(okSlip.status, 'confirmed', JSON.stringify(okSlip));
+      assert.equal(okSlip.verified_by, 'auto');
+      let rows = (await ok({ action: 'owner-slips', ...owner })).payments;
+      assert.equal(rows.find(p => p.member_id === beam.id).verified_by, 'auto');
+      console.log('✔ matching slip → confirmed automatically');
+
+      const short = await pay(me, await renderSlip(page, { to: 'นาย สมชาย ใ', amount: 100, ref: ref() }));
+      assert.equal(short.status, 'submitted');
+      assert.ok(short.reasons.some(r => r.includes('น้อยกว่า')), JSON.stringify(short.reasons));
+      const reused = await pay(me, good);
+      assert.equal(reused.status, 'submitted');
+      assert.ok(reused.reasons.some(r => r.includes('เคยใช้')), JSON.stringify(reused.reasons));
+      const other = await pay(me, await renderSlip(page, { to: 'น.ส. สมหญิง ร', amount: 195.43, ref: ref() }));
+      assert.equal(other.status, 'submitted');
+      assert.ok(other.reasons.some(r => r.includes('ชื่อผู้รับ')), JSON.stringify(other.reasons));
+      rows = (await ok({ action: 'owner-slips', ...owner })).payments;
+      assert.ok(rows.find(p => p.member_id === me.id).check_reasons.length, 'owner sees why');
+      console.log('✔ short amount, reused slip and wrong receiver wait for the owner:', other.reasons.join(' / '));
+
+      await ok({ action: 'reject-payment', ...owner, member_id: beam.id });
+      st = await ok({ action: 'status', room_code: room.room_code });
+      assert.equal(st.members.find(m => m.id === beam.id).payment_status, 'rejected');
+      console.log('✔ owner can undo an automatic confirmation');
+
+      if (OCR_URL) {
+        await page.setContent('<div style="width:300px;padding:20px;text-align:center;font-family:sans-serif"><b>พร้อมเพย์</b><div style="width:200px;height:200px;margin:12px auto;background:repeating-linear-gradient(45deg,#000 0 8px,#fff 8px 16px)"></div><div>ชื่อบัญชี: สมชาย ใจดี</div><div>xxx-xxx-5678</div></div>');
+        const qrImage = 'data:image/png;base64,' + (await page.locator('div').first().screenshot({ type: 'png' })).toString('base64');
+        const named = await call(OCR_URL, { ...owner, mode: 'qr-name', image_data_url: qrImage });
+        assert.equal(named.status, 200, JSON.stringify(named.data));
+        assert.match(String(named.data.account_name), /สมชาย/);
+        console.log('✔ account name read from a QR image:', named.data.account_name);
+      }
+    } finally { await browser.close(); }
+  }
 
   if (OCR_URL) {
     const denied = await call(OCR_URL, { room_code: room.room_code, owner_token: 'x'.repeat(40), image_data_url: png(2, 2, [0, 0, 0]) });

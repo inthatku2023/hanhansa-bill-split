@@ -1,5 +1,5 @@
 // hanhansa-ocr: reads a receipt photo or delivery-app screenshot with a vision LLM behind an OpenAI-compatible
-// gateway. Only the room owner may call it. The gateway key never leaves the server.
+// gateway, or, with mode "qr-name", the account name printed on a payment QR. Only the room owner may call it. The gateway key never leaves the server.
 // Secrets: GVT_ENDPOINT, GVT_API_KEY, AICP_OPENAI_DEPLOYMENT, AICP_API_VERSION, and optionally
 // AICP_REASONING_EFFORT and GVT_KEY_HEADER (a second header the gateway reads the key from).
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -33,6 +33,10 @@ Items are food and drink lines only: never put totals, tax, fees or discounts in
 delivery_fee is the delivery charge. platform_fee is any app service, small-order or packaging fee. discount is the sum of all discounts, promo codes and vouchers, as a positive number.
 Use null when missing. If unreadable return items []. JSON only.`
 
+const qrPrompt = `The image is a Thai payment QR (PromptPay or a bank app's "receive money" QR). Return valid JSON only, no markdown:
+{"account_name":null}
+account_name is the receiving person or shop name printed on the image, as printed, without the bank name or account number. Use null if no name is printed. JSON only.`
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
   if (req.method !== 'POST') return fail('ใช้ได้เฉพาะ POST', 405)
@@ -54,6 +58,7 @@ Deno.serve(async req => {
     if (limitError) console.error('rate limit', limitError.message)
     else if (Number(used) > OCR_PER_ROOM_PER_HOUR) return fail('สแกนใบเสร็จบ่อยเกินไป รอสักพักหรือพิมพ์เมนูเอง', 429)
 
+    const qrMode = body.mode === 'qr-name'
     const dataUrl = body.image_data_url
     if (typeof dataUrl !== 'string' || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) return fail('แนบได้เฉพาะรูป JPEG, PNG หรือ WEBP')
     if (dataUrl.length > 9_000_000) return fail('รูปใหญ่เกินไป', 413)
@@ -72,7 +77,7 @@ Deno.serve(async req => {
     if (extraKeyHeader) headers[extraKeyHeader] = apiKey
     const url = `${endpoint}/openai/deployments/${encodeURIComponent(deployment)}/chat/completions?api-version=${encodeURIComponent(version)}`
     const payload: Record<string, unknown> = {
-      messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: dataUrl, detail: 'high' } }] }],
+      messages: [{ role: 'user', content: [{ type: 'text', text: qrMode ? qrPrompt : prompt }, { type: 'image_url', image_url: { url: dataUrl, detail: 'high' } }] }],
       response_format: { type: 'json_object' },
       max_completion_tokens: 4000,
       reasoning_effort: effort,
@@ -109,6 +114,10 @@ Deno.serve(async req => {
     const last = typeof text === 'string' ? text.lastIndexOf('}') : -1
     if (first < 0 || last <= first) return fail(READ_FAILED, 502)
     const parsed = JSON.parse(text.slice(first, last + 1))
+    if (qrMode) {
+      const name = typeof parsed.account_name === 'string' ? parsed.account_name.replace(/\s+/g, ' ').trim().slice(0, 80) : ''
+      return respond({ account_name: name || null })
+    }
     if (!Array.isArray(parsed.items)) return fail(READ_FAILED, 502)
 
     const items = parsed.items.slice(0, 100).flatMap((item: any) => {

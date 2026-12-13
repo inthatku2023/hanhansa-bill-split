@@ -32,11 +32,11 @@
 - Menu items get an emoji from Thai or English keywords and are grouped into food and drinks.
 - Food Quest: go through the dishes one at a time and tap who ate each one. There is an "everyone" chip, and free items are skipped.
 - Service charge (10%) and VAT (7%) are on by default for dine-in bills and can be turned off or changed.
-- Upload your PromptPay or bank QR, let friends scan the room QR, then check each slip and confirm the payment.
+- Upload your PromptPay or bank QR (the account name is read from it) and let friends scan the room QR. Slips with the right amount and receiver are marked paid automatically; the rest wait for you, with the reason shown.
 
 **For everyone else**
 - Scan the room QR, tap your name, and see what you owe next to the payment QR.
-- Attach the transfer slip from the bottom bar and follow the status: pending, submitted, confirmed or rejected.
+- Attach the transfer slip from the bottom bar. If the amount and receiver match, it shows as paid right away; otherwise it waits for the owner.
 
 **Details**
 - Thai UI built for iPhone Safari: large tap targets, safe-area insets, reduced-motion support.
@@ -61,8 +61,8 @@ sequenceDiagram
     Guest->>App: Open link, tap own name
     App->>API: join-room, get-qr (signed URL)
     Guest->>App: Attach transfer slip
-    App->>API: submit-payment (private storage)
-    Owner->>App: Review slip, check bank app, confirm
+    App->>API: submit-payment (private storage, automatic check)
+    Owner->>App: Review slips that did not pass, confirm or undo
     App->>API: owner-slips / confirm-payment
 ```
 
@@ -149,11 +149,13 @@ supabase functions deploy hanhansa-api --no-verify-jwt
 supabase functions deploy hanhansa-ocr --no-verify-jwt
 ```
 
-After deploying, run the API check against the live project. It creates two throwaway rooms and prints their codes so you can delete them:
+After deploying, run the API check against the live project. It creates four throwaway rooms and prints their codes so you can delete them:
 
 ```bash
 API_URL=https://<project-ref>.supabase.co/functions/v1/hanhansa-api npm run test:api
 ```
+
+Add `SLIP_TEST=1` to also send a few rendered test slips through the automatic check, and `OCR_URL=…/hanhansa-ocr` to read a receipt and a QR account name. Both make real model calls.
 
 ## Testing
 
@@ -163,7 +165,7 @@ npm run test:8digit        # same flow with 8-digit codes (rooms made before V7)
 E2E_SHOTS=shots npm test   # also save screenshots
 ```
 
-The end-to-end test drives two iPhone-sized browsers (owner and guest) against the mock backend: menu classification (45 names), Service/VAT totals, Food Quest, saving the bill, payment QR upload, decoding the room QR, slip upload, rejecting and confirming a slip, and reload recovery.
+The end-to-end test drives two iPhone-sized browsers (owner and guest) against the mock backend: menu classification (45 names), Service/VAT totals, Food Quest, saving the bill, payment QR upload, decoding the room QR, slip upload, the automatic slip check (passing, short amount, wrong receiver, owner undo), rejecting and confirming a slip, and reload recovery.
 
 These tests never touch the real Supabase project; `npm run test:api` is the one that does.
 
@@ -174,7 +176,7 @@ These tests never touch the real Supabase project; `npm run test:api` is the one
 - The owner link puts the token in the URL fragment (`#owner=…&key=…`), which browsers do not send to servers. The app strips it from the address bar and checks it with an owner-only call before replacing a saved token. Anyone with the link can act as the owner, so the app warns against sharing it.
 - Payment QRs and slips live in a private bucket and are shown through short-lived signed URLs, refreshed when they expire.
 - The browser only gets the publishable key. The OCR gateway key and the service-role key stay in Edge Function secrets.
-- A slip does not prove the money arrived. The confirm button asks the owner to check their bank app first.
+- The automatic check reads the slip picture only: it compares the amount, the receiver's name, the date and the reference number, and refuses a reference used before. It cannot tell an edited slip from a real one, so it does not prove the money arrived. The owner can undo any confirmation, and confirming by hand still asks them to check their bank app.
 
 ## Roadmap
 
@@ -185,6 +187,8 @@ These tests never touch the real Supabase project; `npm run test:api` is the one
 - [x] `save-bill` runs in one transaction and refuses a second save
 - [ ] Remove photos of expired rooms from storage
 - [x] Several bills per room; delivery bills with fees and discount codes
+- [x] Automatic slip check (amount, receiver name, date, reused slips)
+- [ ] Check slips with the bank through a slip-verification service
 - [ ] Let the owner edit a bill after saving it
 
 ## Acknowledgements

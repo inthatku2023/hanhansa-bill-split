@@ -28,6 +28,8 @@ if (!BASE) {
 
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: SHOTS ? 2 : 1, locale: 'th-TH' };
 const log = (...a) => console.log('✔', ...a);
+// Tells the mock what it should "read" from the next QR and slip images.
+const setReads = reads => fetch(new URL('__mock/reads', BASE), { method: 'POST', body: JSON.stringify(reads) });
 const errors = [];
 
 const browser = await chromium.launch();
@@ -156,13 +158,20 @@ try {
   }, src);
   const qrSrc = await owner.getAttribute('#joinQrImage', 'src');
   const qrPng = Buffer.from(qrSrc.split(',')[1], 'base64');
+  await setReads({ qrName: 'สมชาย ใจดี', slip: { amount: 100 } });
   await owner.setInputFiles('#payQrFile', { name: 'promptpay.png', mimeType: 'image/png', buffer: qrPng });
   await owner.waitForSelector('.tabs button.on[data-tab="invite"]');
+  await owner.click('.tabs button[data-tab="qr"]');
+  assert.equal(await owner.inputValue('#receiverName'), 'สมชาย ใจดี');
+  assert.match(await owner.textContent('#receiverHint'), /อ่านชื่อจาก QR แล้ว/);
+  await owner.locator('#receiverName').scrollIntoViewIfNeeded();
+  await shot(owner, '05b-qr-receiver');
+  await owner.click('.tabs button[data-tab="invite"]');
   await owner.waitForSelector('#joinQrCard:not(.hidden)');
   const decoded = await decode(qrSrc);
   assert.equal(decoded, new URL(`?room=${code}`, BASE).toString());
   await shot(owner, '05-step5-invite');
-  log('payment QR uploaded → invite tab; join QR decodes to', decoded);
+  log('payment QR uploaded → account name read from it → invite tab; join QR decodes to', decoded);
 
   // ---- 7. Guest scans join QR -> taps own name -> attaches slip from the action bar ----
   await guest.goto(decoded);
@@ -171,22 +180,25 @@ try {
   await shot(guest, '06-guest-pick-name');
   await guest.click('#nameChips button:has-text("มิน")');
   await guest.waitForFunction(() => document.querySelector('#guestQr img')?.naturalWidth > 0);
+  assert.equal(await guest.textContent('#guestReceiver'), 'โอนเข้า: สมชาย ใจดี');
   assert.match(await guest.textContent('#due'), /มิน ต้องจ่าย/);
   assert.match(await main(guest).textContent(), /แนบสลิป/);
   assert.ok(await inViewport(guest, '#actionMain'));
   await shot(guest, '07-guest-pay');
   const [chooser] = await Promise.all([guest.waitForEvent('filechooser'), main(guest).click()]);
   await chooser.setFiles({ name: 'slip.png', mimeType: 'image/png', buffer: qrPng });
-  await guest.waitForFunction(() => document.querySelector('#guestMessage').textContent.includes('ส่งสลิปแล้ว'));
+  await guest.waitForFunction(() => document.querySelector('#guestMessage').textContent.includes('เช็กอัตโนมัติไม่ผ่าน'));
+  assert.match(await guest.textContent('#guestMessage'), /ยอดในสลิป 100\.00 บาท น้อยกว่ายอดที่ต้องจ่าย 272\.48 บาท/);
   assert.match(await guest.textContent('#due'), /รอตรวจสลิป/);
   assert.match(await main(guest).textContent(), /ส่งสลิปใหม่/);
-  log('guest: scan → tap name → one tap to attach slip (auto-sent)');
+  log('guest: scan → tap name → attach slip; a short amount waits for the owner');
 
   // ---- 8. Owner: status tab shows a badge, inline slip, confirm ----
   // coming back to the app refreshes the status by itself (no button press)
   await owner.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await owner.waitForSelector('.tabs button[data-tab="status"] .badge');
   await owner.click('.tabs button[data-tab="status"]');
+  assert.match(await owner.textContent('#statusList .check-note'), /น้อยกว่ายอดที่ต้องจ่าย/);
   await owner.click('#statusList button:has-text("ดูสลิป")');
   await owner.waitForFunction(() => document.querySelector('#statusList img')?.naturalWidth > 0);
   await shot(owner, '08-step5-status');
@@ -195,15 +207,40 @@ try {
   await guest.click('#actionBack');   // 🔄
   await guest.waitForSelector('#due .pill.rejected');
   assert.match(await main(guest).textContent(), /แนบสลิปใหม่/);
-  const [chooser2] = await Promise.all([guest.waitForEvent('filechooser'), main(guest).click()]);
-  await chooser2.setFiles({ name: 'slip2.png', mimeType: 'image/png', buffer: qrPng });
-  await guest.waitForSelector('#due .pill.submitted');
+  const resend = async name => {
+    const [c] = await Promise.all([guest.waitForEvent('filechooser'), main(guest).click()]);
+    await c.setFiles({ name, mimeType: 'image/png', buffer: qrPng });
+  };
+  // full amount to the right name: paid at once, no owner needed
+  await setReads({ slip: { amount: 272.48, receiver_name: 'นาย สมชาย ใ' } });
+  await resend('slip2.png');
+  await guest.waitForSelector('#due .pill.confirmed');
+  assert.match(await guest.textContent('#guestMessage'), /จ่ายเรียบร้อย/);
+  assert.ok(await main(guest).isDisabled());
   await owner.click('#actionMain');   // อัปเดตสถานะ
+  await owner.waitForSelector('#statusList .pill.confirmed');
+  assert.match(await owner.textContent('#statusList'), /🤖 อัตโนมัติ/);
+  await shot(owner, '08b-step5-auto');
+  // the owner can still undo it
+  await owner.click('#statusList button:has-text("ดูสลิป")');
+  await owner.click('#statusList button:has-text("ยกเลิก เงินไม่เข้า")');
+  await owner.waitForSelector('#statusList .pill.rejected');
+  await guest.click('#actionBack');
+  await guest.waitForSelector('#due .pill.rejected');
+  // wrong receiver: waits for the owner, who confirms by hand
+  await setReads({ slip: { receiver_name: 'นาย สมศักดิ์ ม' } });
+  await resend('slip3.png');
+  await guest.waitForFunction(() => document.querySelector('#guestMessage').textContent.includes('ชื่อผู้รับในสลิป'));
+  await guest.waitForSelector('#due .pill.submitted');
+  await owner.click('#actionMain');
+  assert.match(await owner.textContent('#statusList .check-note'), /ชื่อผู้รับในสลิป \(นาย สมศักดิ์ ม\) ไม่ตรงกับ สมชาย ใจดี/);
   await owner.click('#statusList button:has-text("ดูสลิป")');
   await owner.click('#statusList button:has-text("เงินเข้าแล้ว")');
   await owner.waitForSelector('#statusList .pill.confirmed');
+  assert.doesNotMatch(await owner.textContent('#statusList'), /🤖/);
   assert.match(await hint(owner), /จ่ายแล้ว 1 จาก 3 คน/);
-  log('owner: reject → guest resends → confirm; hint shows paid 1/3');
+  await setReads({});
+  log('slip check: short amount → owner rejects; match → paid at once; owner undo; wrong name → owner confirms');
 
   // ---- 9. Guest sees confirmed; remembered after reload ----
   await guest.click('#actionBack');   // 🔄

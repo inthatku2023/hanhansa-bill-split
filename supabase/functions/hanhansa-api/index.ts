@@ -1,6 +1,9 @@
 // hanhansa-api: rooms, bills and payments for the Hanhansa web app.
 // Deployed with verify_jwt off: guests have no login. The room code is the guest's
 // capability; owner actions need the owner token, stored here only as a SHA-256 hash.
+// Slips are read by the same vision gateway as hanhansa-ocr (secrets GVT_ENDPOINT, GVT_API_KEY,
+// AICP_OPENAI_DEPLOYMENT, ...). A slip whose amount, receiver and reference pass is confirmed
+// without the owner. That reads the picture only: it cannot prove the money arrived.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
@@ -97,6 +100,111 @@ const paymentFor = async (memberId: string) => {
   const { data, error } = await db.from('payments').select('*').eq('member_id', memberId).maybeSingle()
   if (error) throw error
   return data
+}
+
+// Calls the vision model and returns its JSON answer, or null when it is unavailable.
+async function readImage(prompt: string, dataUrl: string): Promise<any | null> {
+  const apiKey = Deno.env.get('GVT_API_KEY')
+  const endpoint = (Deno.env.get('GVT_ENDPOINT') || '').replace(/\/$/, '')
+  const deployment = Deno.env.get('AICP_OPENAI_DEPLOYMENT')
+  if (!apiKey || !endpoint || !deployment) { console.error('vision secrets missing'); return null }
+  const version = Deno.env.get('AICP_API_VERSION') || '2024-10-21'
+  const headers: Record<string, string> = { 'api-key': apiKey, 'Content-Type': 'application/json' }
+  const extraKeyHeader = Deno.env.get('GVT_KEY_HEADER')
+  if (extraKeyHeader) headers[extraKeyHeader] = apiKey
+  const url = `${endpoint}/openai/deployments/${encodeURIComponent(deployment)}/chat/completions?api-version=${encodeURIComponent(version)}`
+  const payload: Record<string, unknown> = {
+    messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: dataUrl, detail: 'high' } }] }],
+    response_format: { type: 'json_object' },
+    max_completion_tokens: 2000,
+    reasoning_effort: Deno.env.get('AICP_REASONING_EFFORT') || 'medium',
+  }
+  try {
+    let answer: Response | null = null
+    for (let i = 0; i < 4; i++) {
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), 60_000)
+      try {
+        answer = await fetch(url, { method: 'POST', signal: controller.signal, headers, body: JSON.stringify(payload) })
+      } finally { clearTimeout(timer) }
+      if (answer.status === 400) {
+        const text = await answer.text()
+        const removable = ['reasoning_effort', 'response_format', 'max_completion_tokens'].find(k => k in payload && text.includes(k))
+        if (removable) { delete payload[removable]; continue }
+      }
+      break
+    }
+    if (!answer || !answer.ok) { console.error('vision status', answer?.status); return null }
+    const text = (await answer.json())?.choices?.[0]?.message?.content
+    if (typeof text !== 'string') return null
+    const first = text.indexOf('{'), last = text.lastIndexOf('}')
+    return first >= 0 && last > first ? JSON.parse(text.slice(first, last + 1)) : null
+  } catch (e) {
+    console.error('vision', e instanceof Error ? e.name : 'unknown')
+    return null
+  }
+}
+
+const slipPrompt = (expected: string) => `The image should be a Thai bank or e-wallet transfer slip. Return valid JSON only, no markdown:
+{"is_slip":true,"amount":null,"receiver_name":null,"receiver_account":null,"sender_name":null,"datetime":null,"ref":null,"receiver_matches":null}
+amount: the amount transferred in THB, a number only.
+receiver_name: the recipient (ผู้รับ / ไปยัง / To) exactly as printed, masked or cut-off letters included.
+datetime: ISO 8601 with +07:00, Gregorian year (Buddhist 2569 or 69 is 2026).
+ref: the transaction reference (เลขที่รายการ / รหัสอ้างอิง / Ref no.) as printed.
+receiver_matches: true if the recipient could be the same person or account name as ${JSON.stringify(expected)} (Thai or English spelling, titles, masked or cut-off letters are fine), false if clearly someone else, null if unsure.
+is_slip is false for anything that is not a completed transfer slip. Use null when missing. JSON only.`
+
+const TITLE_RE = /^(นางสาว|นาง|นาย|น\.ส\.?|ด\.ช\.?|ด\.ญ\.?|mrs\.?|mr\.?|ms\.?|miss)\s*/i
+const nameTokens = (value: string) =>
+  value.toLowerCase().replace(TITLE_RE, '').replace(/[.*•×_-]+$/g, '').replace(/[.,]/g, ' ')
+    .split(/\s+/).map(t => t.replace(/[*•×_]+/g, '')).filter(Boolean)
+// The slip shows the receiver's first name and part of the surname, e.g. "นาย สมชาย ใ".
+const sameName = (expected: string, printed: string) => {
+  const want = nameTokens(expected), got = nameTokens(printed)
+  if (!want.length || !got.length) return false
+  const prefix = (a: string, b: string) => a.length >= 2 && b.length >= 2 && (a.startsWith(b) || b.startsWith(a))
+  if (!(want[0] === got[0] || prefix(want[0], got[0]))) return false
+  return want.length < 2 || got.length < 2 || want[1].startsWith(got[1]) || got[1].startsWith(want[1])
+}
+const slipRef = (value: unknown) => {
+  const ref = String(value ?? '').replace(/[\s-]/g, '').toUpperCase()
+  return ref.length >= 6 && ref.length <= 64 ? ref : null
+}
+
+async function checkSlip(room: any, member: any, dataUrl: string) {
+  const reasons: string[] = []
+  const expected = String(room.receiver_name || '').trim()
+  // Without the owner's account name a slip can never pass, so skip the read.
+  if (!expected) return { passed: false, ref: null, check: { reasons: ['คนเปิดบิลยังไม่ได้ใส่ชื่อบัญชีรับเงิน'] } }
+  const read = await readImage(slipPrompt(expected), dataUrl)
+  if (!read) return { passed: false, ref: null, check: { reasons: ['ระบบตรวจสลิปไม่ว่าง รอคนเปิดบิลเช็ก'] } }
+
+  const amount = Number(String(read.amount ?? '').replace(/,/g, ''))
+  const printed = typeof read.receiver_name === 'string' ? read.receiver_name.slice(0, 120) : null
+  const ref = slipRef(read.ref)
+  const when = read.datetime ? new Date(String(read.datetime)) : null
+  if (read.is_slip === false) reasons.push('รูปนี้ไม่ใช่สลิปโอนเงิน')
+  else {
+    const due = Number(member.amount_to_pay)
+    if (!Number.isFinite(amount) || amount <= 0) reasons.push('อ่านยอดในสลิปไม่ได้')
+    else if (amount + 0.009 < due) reasons.push(`ยอดในสลิป ${amount.toFixed(2)} บาท น้อยกว่ายอดที่ต้องจ่าย ${due.toFixed(2)} บาท`)
+    if (!printed) reasons.push('อ่านชื่อผู้รับในสลิปไม่ได้')
+    else if (!sameName(expected, printed) && read.receiver_matches !== true) reasons.push(`ชื่อผู้รับในสลิป (${printed}) ไม่ตรงกับ ${expected}`)
+    if (when && Number.isFinite(when.getTime())) {
+      if (when.getTime() < new Date(room.created_at).getTime() - 86_400_000) reasons.push('สลิปนี้เก่ากว่าวันที่เปิดบิล')
+      else if (when.getTime() > Date.now() + 86_400_000) reasons.push('วันที่ในสลิปไม่ถูกต้อง')
+    }
+    if (ref) {
+      const { data, error } = await db.from('payments').select('id').eq('slip_ref', ref).neq('member_id', member.id).limit(1)
+      if (error) throw error
+      if (data?.length) reasons.push('สลิปนี้เคยใช้จ่ายไปแล้ว')
+    }
+  }
+  return {
+    passed: reasons.length === 0,
+    ref,
+    check: { reasons, amount: Number.isFinite(amount) ? amount : null, receiver_name: printed, datetime: read.datetime ?? null, ref },
+  }
 }
 
 async function createRoom(req: Request) {
@@ -260,7 +368,16 @@ async function uploadQr(room: any, body: any) {
 }
 
 async function getQr(room: any) {
-  return reply({ qr_url: room.payment_qr_path ? await signedUrl(room.payment_qr_path, 3600) : null })
+  return reply({ qr_url: room.payment_qr_path ? await signedUrl(room.payment_qr_path, 3600) : null, receiver_name: room.receiver_name || null })
+}
+
+async function setReceiver(room: any, body: any) {
+  await requireOwner(room, body.owner_token)
+  const name = String(body.receiver_name ?? '').replace(/\s+/g, ' ').trim()
+  if (name.length > 80) throw new UserError('ชื่อบัญชียาวเกินไป')
+  const { error } = await db.from('rooms').update({ receiver_name: name || null, updated_at: new Date().toISOString() }).eq('id', room.id)
+  if (error) throw error
+  return reply({ saved: true, receiver_name: name || null })
 }
 
 async function ownerSlips(room: any, body: any) {
@@ -268,7 +385,7 @@ async function ownerSlips(room: any, body: any) {
   const members = await memberList(room.id)
   const names = new Map(members.map((m: any) => [m.id, m.member_name]))
   const { data: payments, error } = await db.from('payments')
-    .select('id,member_id,amount,payment_status,slip_path,submitted_at').eq('room_id', room.id).order('submitted_at')
+    .select('id,member_id,amount,payment_status,slip_path,submitted_at,verified_by,slip_check').eq('room_id', room.id).order('submitted_at')
   if (error) throw error
   const output = await Promise.all((payments || []).map(async (p: any) => {
     let slip_url: string | null = null
@@ -276,9 +393,10 @@ async function ownerSlips(room: any, body: any) {
     return {
       id: p.id, member_id: p.member_id, member_name: names.get(p.member_id) || '',
       amount: p.amount, payment_status: p.payment_status, submitted_at: p.submitted_at, slip_url,
+      verified_by: p.verified_by, check_reasons: p.slip_check?.reasons || [],
     }
   }))
-  return reply({ payments: output })
+  return reply({ payments: output, receiver_name: room.receiver_name || null })
 }
 
 async function submitPayment(req: Request, room: any, body: any) {
@@ -297,7 +415,7 @@ async function submitPayment(req: Request, room: any, body: any) {
 
   const fields = {
     amount: member.amount_to_pay, payment_status: 'submitted', slip_path: path,
-    submitted_at: new Date().toISOString(), confirmed_at: null,
+    submitted_at: new Date().toISOString(), confirmed_at: null, verified_by: null, slip_ref: null, slip_check: null,
   }
   let saved = false
   if (!existing) {
@@ -319,16 +437,36 @@ async function submitPayment(req: Request, room: any, body: any) {
     }
   }
   if (previousSlip && previousSlip !== path) await db.storage.from(BUCKET).remove([previousSlip])
-  return reply({ submitted: true, status: 'submitted', message: 'ส่งสลิปแล้ว รอคนเปิดบิลเช็กยอด' }, 201)
+
+  // The slip is saved as waiting for the owner; a passing check then confirms it.
+  const waiting = { submitted: true, status: 'submitted', message: 'ส่งสลิปแล้ว รอคนเปิดบิลเช็กยอด', reasons: [] as string[] }
+  if ((await hits('slipcheck:' + room.id, 3600)) > 60) return reply(waiting, 201)
+  const result = await checkSlip(room, member, String(body.slip_base64))
+  const passed = result.passed
+  const { data: updated, error: checkError } = await db.from('payments').update({
+    slip_check: result.check, slip_ref: result.ref,
+    ...(passed ? { payment_status: 'confirmed', verified_by: 'auto', confirmed_at: new Date().toISOString() } : {}),
+  }).eq('member_id', member.id).eq('slip_path', path).eq('payment_status', 'submitted').select('id')
+  if (checkError) throw checkError
+  if (passed && updated?.length) {
+    const { error } = await db.from('members').update({ is_paid: true }).eq('room_id', room.id).eq('id', member.id)
+    if (error) throw error
+    return reply({ submitted: true, status: 'confirmed', verified_by: 'auto', message: 'ยอดและชื่อผู้รับตรง จ่ายเรียบร้อย ✅' }, 201)
+  }
+  return reply({ ...waiting, reasons: result.check.reasons }, 201)
 }
 
 async function setPaymentStatus(room: any, body: any, next: 'confirmed' | 'rejected') {
   await requireOwner(room, body.owner_token)
   if (!UUID_RE.test(String(body.member_id || ''))) throw new UserError('ไม่พบชื่อนี้ในห้อง', 404)
   const now = new Date().toISOString()
+  // Rejecting also undoes a confirmation, e.g. an automatic one the owner does not trust.
   const { data, error } = await db.from('payments')
-    .update({ payment_status: next, confirmed_at: next === 'confirmed' ? now : null })
-    .eq('room_id', room.id).eq('member_id', body.member_id).eq('payment_status', 'submitted').select('id')
+    .update(next === 'confirmed'
+      ? { payment_status: 'confirmed', confirmed_at: now, verified_by: 'owner' }
+      : { payment_status: 'rejected', confirmed_at: null, verified_by: null })
+    .eq('room_id', room.id).eq('member_id', body.member_id)
+    .in('payment_status', next === 'confirmed' ? ['submitted'] : ['submitted', 'confirmed']).select('id')
   if (error) throw error
   if (!data?.length) throw new UserError('ไม่มีสลิปที่รอตรวจ', 404)
   const { error: memberError } = await db.from('members').update({ is_paid: next === 'confirmed' }).eq('room_id', room.id).eq('id', body.member_id)
@@ -360,6 +498,7 @@ Deno.serve(async req => {
       case 'status': return await roomStatus(room)
       case 'upload-qr': return await uploadQr(room, body)
       case 'get-qr': return await getQr(room)
+      case 'set-receiver': return await setReceiver(room, body)
       case 'owner-slips': return await ownerSlips(room, body)
       case 'submit-payment': return await submitPayment(req, room, body)
       case 'confirm-payment': return await setPaymentStatus(room, body, 'confirmed')
