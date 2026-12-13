@@ -107,7 +107,6 @@
         #discountNote { margin: -2px 0 6px; color: #317c45; }
         .review { margin: 12px 0; padding: 12px; border: 2px dashed #b9e7bf; border-radius: 16px; }
         .review h3 { margin-top: 0; }
-        .bill-line { margin: 4px 0; color: #5d7363; font-size: 14px; }
         .grand { display: flex; justify-content: space-between; margin: 2px 0; font-size: 19px; font-weight: 900; }
         .grand + .grand { padding-top: 6px; border-top: 2px dashed #cfe3d0; }
 
@@ -116,7 +115,29 @@
         .art { padding: 22px; border-radius: 25px; background: #fff4da; font-size: 105px; text-align: center; animation: bob 2.5s ease-in-out infinite; }
         .chip { min-height: 44px; margin: 4px 4px 4px 0; padding: 8px 14px; border: 2px solid #dbe8da; border-radius: 30px; background: #fff; color: #748478; font: inherit; font-size: 16px; }
         .chip.on { border-color: #58cc71; background: #e3ffe8; color: #218943; animation: pop .18s ease-out; }
-        .person-items { margin: -6px 0 6px; color: #778d7d; font-size: 14px; }
+        .sum-hero { padding: 16px 18px; border-radius: 20px; background: #274131; color: #fff; }
+        .sum-hero small { color: #bfe3c6; font-size: 14px; font-weight: 800; }
+        .sum-hero strong { display: block; font-size: 34px; font-weight: 900; line-height: 1.25; }
+        .bill-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .bill-pills span { padding: 3px 10px; border-radius: 99px; background: rgba(255, 255, 255, .13); font-size: 13px; font-weight: 800; }
+        .people { margin-top: 12px; }
+        .person + .person { border-top: 2px solid #eef4ec; }
+        .person summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; list-style: none; cursor: pointer; }
+        .person summary::-webkit-details-marker { display: none; }
+        .person .who { min-width: 0; }
+        .person .who b { display: block; font-size: 17px; }
+        .person .dishes { display: block; overflow: hidden; font-size: 17px; letter-spacing: 2px; white-space: nowrap; text-overflow: ellipsis; }
+        .person .amt { flex: none; font-size: 20px; font-weight: 900; }
+        .person .amt::after { content: '›'; display: inline-block; margin-left: 8px; color: #a7bba9; transition: transform .15s; }
+        .person[open] .amt::after { transform: rotate(90deg); }
+        .person .names { margin: -4px 0 12px; color: #778d7d; font-size: 14px; }
+        .how { margin-top: 4px; }
+        .how > summary { padding: 6px 0; color: #268d45; font-size: 15px; font-weight: 850; cursor: pointer; }
+        .receipt { margin: 6px 0 10px; padding: 10px 12px; border-radius: 14px; background: #f4f9f2; font-size: 14px; }
+        .receipt b { display: block; margin-bottom: 4px; font-size: 15px; }
+        .receipt .line { display: flex; justify-content: space-between; gap: 8px; margin: 3px 0; color: #5d7363; }
+        .receipt .line.sum { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #cfe3d0; color: #274131; font-weight: 900; }
+        .receipt .muted { margin: 6px 0 0; font-size: 13px; }
 
         .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 4px; padding: 5px; border-radius: 16px; background: #eef3ec; }
         .tabs button { padding: 10px 2px; border: 0; border-radius: 12px; background: transparent; color: #5d7363; font: inherit; font-size: 15px; font-weight: 800; }
@@ -240,7 +261,7 @@
                         <div class="row"><label for="platformFee">ค่าบริการในแอป</label><span>฿ <input type="number" id="platformFee" min="0" step="0.01" inputmode="decimal" placeholder="0"></span></div>
                         <div class="row"><label for="discount">ส่วนลด / โค้ด</label><span><button type="button" id="discountUnit" class="unit" aria-label="สลับบาทกับเปอร์เซ็นต์">฿</button> <input type="number" id="discount" min="0" step="0.01" inputmode="decimal" placeholder="0"></span></div>
                         <p id="discountNote" class="muted hidden"></p>
-                        <p class="muted">ส่วนลดคิดเป็น % ของค่าอาหารรวม แล้วหักทุกคน % เท่ากัน ค่าส่งกับค่าบริการหารเท่ากันทุกคนที่สั่ง ได้ส่งฟรีให้ใส่ค่าส่ง 0</p>
+                        <p class="muted">ส่วนลดหักทุกคน % เท่ากัน ค่าส่งหารเท่ากัน</p>
                     </div>
                     <div class="charges totals">
                         <div class="grand hidden" id="billTotalRow"><span>รวมบิลนี้</span><span id="billTotal"></span></div>
@@ -264,8 +285,8 @@
 
             <div class="step hidden" data-step="4">
                 <h2 class="step-title">สรุปยอด</h2>
-                <p class="step-sub">เช็กให้เรียบร้อยก่อน บันทึกแล้วแก้เมนูไม่ได้</p>
-                <div class="card"><div id="summary"></div></div>
+                <p class="step-sub">บันทึกแล้วแก้เมนูไม่ได้ เช็กก่อนนะ</p>
+                <div id="summary"></div>
             </div>
 
             <div class="step hidden" data-step="5">
@@ -753,7 +774,7 @@
       const keep = sub > 0 ? 1 - foodOff / sub : 1;
       const feeEach = (fees - (discount - foodOff)) / payers.length;
       const shares = food.map((v, i) => v * keep + (payers.includes(i) ? feeEach : 0));
-      return { sub, fees, discount, discountPct: sub > 0 ? foodOff / sub * 100 : 0, service: 0, vat: 0, total: sub + fees - discount, shares };
+      return { sub, fees, discount, discountPct: sub > 0 ? foodOff / sub * 100 : 0, feeEach, service: 0, vat: 0, total: sub + fees - discount, shares };
     }
     const s = bill.service ? bill.rate / 100 : 0, v = bill.vat ? bill.vat_rate / 100 : 0;
     const mult = (1 + s) * (1 + v);
@@ -1048,38 +1069,63 @@
     });
   }
 
-  function billBreakdown(bill, c) {
+  function receipt(bill, b, c) {
+    const box = el('div', 'receipt');
+    box.append(el('b', null, billIcon(bill) + ' ' + billLabel(bill, b)));
+    const line = (label, value, cls) => {
+      const row = el('div', 'line' + (cls ? ' ' + cls : ''));
+      row.append(el('span', null, label), el('span', null, value));
+      box.append(row);
+    };
+    line('ค่าอาหาร', money(c.sub));
     if (bill.kind === 'delivery') {
-      let text = 'ค่าอาหาร ' + money(c.sub);
-      if (c.discount) text += ' − ส่วนลด ' + money(c.discount) + ' (' + pct(c.discountPct) + ')';
-      if (bill.delivery_fee) text += ' + ค่าส่ง ' + money(bill.delivery_fee);
-      if (bill.platform_fee) text += ' + ค่าบริการ ' + money(bill.platform_fee);
-      return text;
+      if (c.discount) line('ส่วนลด (' + pct(c.discountPct) + ')', '−' + money(c.discount));
+      if (bill.delivery_fee) line('ค่าส่ง', money(bill.delivery_fee));
+      if (bill.platform_fee) line('ค่าบริการในแอป', money(bill.platform_fee));
+    } else {
+      if (bill.service) line('Service ' + bill.rate + '%', money(c.service));
+      if (bill.vat) line('VAT ' + bill.vat_rate + '%', money(c.vat));
     }
-    const extras = [];
-    if (bill.service) extras.push('Service ' + bill.rate + '%');
-    if (bill.vat) extras.push('VAT ' + bill.vat_rate + '%');
-    return 'ค่าอาหาร ' + money(c.sub) + (extras.length ? ' + ' + extras.join(' + ') : ' ไม่มี Service/VAT');
+    line('รวม', money(c.total), 'sum');
+    if (bill.kind === 'delivery') {
+      const notes = [];
+      if (c.discountPct) notes.push('ทุกคนได้ลด ' + pct(c.discountPct));
+      if (c.feeEach > 0) notes.push((bill.platform_fee && bill.delivery_fee ? 'ค่าส่ง+ค่าบริการ' : bill.delivery_fee ? 'ค่าส่ง' : 'ค่าบริการ') + ' คนละ ' + money(c.feeEach));
+      if (notes.length) box.append(el('p', 'muted', notes.join(' · ')));
+    }
+    return box;
   }
 
   function renderSummary() {
     const c = calc(), box = $('summary');
-    box.replaceChildren(el('div', 'total', 'รวมทั้งบิล ' + money(c.total)));
     const used = room.bills.map((bill, b) => ({ bill, b, c: c.bills[b] })).filter(x => x.bill.items.length);
-    if (used.length === 1) {
-      box.append(el('p', 'muted', billBreakdown(used[0].bill, used[0].c)));
-    } else {
-      used.forEach(({ bill, b, c: bc }) => {
-        box.append(el('p', 'bill-line', billIcon(bill) + ' ' + billLabel(bill, b) + ': ' + billBreakdown(bill, bc) + ' = ' + money(bc.total)));
-      });
+
+    const hero = el('div', 'sum-hero');
+    hero.append(el('small', null, used.length > 1 ? 'รวม ' + used.length + ' บิล' : 'รวมทั้งบิล'), el('strong', 'sum-total', money(c.total)));
+    if (used.length > 1) {
+      const pills = el('div', 'bill-pills');
+      used.forEach(({ bill, b, c: bc }) => pills.append(el('span', null, billIcon(bill) + ' ' + billLabel(bill, b) + ' ' + money(bc.total))));
+      hero.append(pills);
     }
+
+    const people = el('div', 'card people');
     room.members.forEach((name, i) => {
-      const row = el('div', 'row');
-      row.append(el('span', null, name), el('b', null, money(c.shares[i])));
-      box.append(row);
-      const ate = room.bills.flatMap(bill => bill.items.filter(f => Number(f.price) > 0 && f.eaters.includes(i)).map(f => icon(f.name) + ' ' + f.name));
-      box.append(el('div', 'person-items', ate.length ? ate.join(' · ') : 'ไม่ได้สั่งอะไร'));
+      const ate = room.bills.flatMap(bill => bill.items.filter(f => Number(f.price) > 0 && f.eaters.includes(i)));
+      const item = el('details', 'person');
+      const head = el('summary');
+      const who = el('span', 'who');
+      who.append(el('b', null, name), el('span', 'dishes', ate.length ? ate.map(f => icon(f.name)).join('') : '—'));
+      head.append(who, el('span', 'amt', money(c.shares[i])));
+      item.append(head, el('p', 'names', ate.length ? ate.map(f => f.name).join(' · ') : 'ไม่ได้สั่งอะไร'));
+      people.append(item);
     });
+
+    const how = el('details', 'how');
+    how.append(el('summary', null, '🧾 ดูวิธีคิด'));
+    used.forEach(({ bill, b, c: bc }) => how.append(receipt(bill, b, bc)));
+    people.append(how);
+
+    box.replaceChildren(hero, people);
   }
 
   async function publish() {

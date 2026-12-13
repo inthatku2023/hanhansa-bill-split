@@ -130,8 +130,12 @@ try {
 
   // ---- 5. Step 4: summary + publish ----
   assert.equal(await nowStep(owner), '4');
-  const expected = (await owner.textContent('#summary .total')).replace('รวมทั้งบิล ', '');
+  const expected = await owner.textContent('#summary .sum-total');
   assert.equal(expected, '฿509.64');
+  assert.equal(await owner.isVisible('#summary .person .names'), false);
+  await owner.click('#summary .person summary');
+  assert.equal(await owner.isVisible('#summary .person .names'), true);
+  await owner.click('#summary .person summary');
   await shot(owner, '04-step4-summary');
   assert.match(await main(owner).textContent(), /บันทึกบิล/);
   await main(owner).click();
@@ -315,11 +319,15 @@ try {
     await main(owner).click();
   }
   assert.equal(await nowStep(owner), '4');
-  assert.equal(await owner.textContent('#summary .total'), 'รวมทั้งบิล ฿674.34');
-  const shares = await owner.$$eval('#summary .row', rows => rows.map(r => r.textContent));
+  assert.equal(await owner.textContent('#summary .sum-total'), '฿674.34');
+  assert.deepEqual(await owner.$$eval('#summary .bill-pills span', s => s.map(x => x.textContent)), ['🍽️ ร้านทดสอบ ฿494.34', '🛵 Grab ฿180.00']);
+  const shares = await owner.$$eval('#summary .person', rows => rows.map(r => r.querySelector('b').textContent + r.querySelector('.amt').textContent));
   assert.deepEqual(shares, ['เรา฿362.40', 'คนที่ 2฿311.94']);
-  assert.match(await owner.textContent('#summary'), /ค่าอาหาร ฿180\.00 − ส่วนลด ฿40\.00 \(22\.22%\) \+ ค่าส่ง ฿30\.00 \+ ค่าบริการ ฿10\.00 = ฿180\.00/);
   await shot(owner, '11-two-bill-summary');
+  await owner.click('#summary .how > summary');
+  const grab = await owner.$$eval('#summary .receipt', r => r[1].innerText.replace(/\s+/g, ' '));
+  assert.match(grab, /ค่าอาหาร ฿180\.00 ส่วนลด \(22\.22%\) −฿40\.00 ค่าส่ง ฿30\.00 ค่าบริการในแอป ฿10\.00 รวม ฿180\.00 ทุกคนได้ลด 22\.22% · ค่าส่ง\+ค่าบริการ คนละ ฿20\.00/);
+  await shot(owner, '12-two-bill-how');
   await main(owner).click();
   await owner.waitForSelector('.tabs button.on');
   await owner.click('.tabs button[data-tab="status"]');
