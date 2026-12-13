@@ -76,7 +76,11 @@ try {
 
   // ---- 2. Step 1: people ----
   await owner.click('#hostRole');
+  await owner.waitForSelector('#loader:not(.hidden)');
+  assert.match(await owner.textContent('#loaderText'), /จัดโต๊ะ/);
+  if (SHOTS) { await owner.waitForTimeout(450); await shot(owner, '00-loading'); }
   await owner.waitForSelector('#host:not(.hidden)');
+  await owner.waitForSelector('#loader', { state: 'hidden' });
   const code = (await owner.textContent('#code')).trim();
   assert.match(code, /^(\d{4}|\d{8})$/);
   assert.equal(await nowStep(owner), '1');
@@ -143,6 +147,7 @@ try {
   await main(owner).click();
   await owner.waitForFunction(() => document.querySelector('#stepper li.now')?.dataset.step === '5');
   await owner.waitForSelector('.tabs button.on[data-tab="qr"]');   // no payment QR yet -> QR tab first
+  await owner.waitForFunction(() => document.querySelector('#actionMain').textContent.includes('เลือกรูป QR'));
   assert.equal(await owner.$$eval('#hostMessage', e => e[0].textContent.includes('ไม่ตรง')), false, 'server total matches');
   log('step 4: published; next action = upload payment QR');
 
@@ -177,6 +182,9 @@ try {
   await guest.goto(decoded);
   await guest.waitForSelector('#guestRoom:not(.hidden) #pickName:not(.hidden)');
   assert.equal(await guest.textContent('#guestCode'), code);
+  assert.deepEqual(await guest.$$eval('#nameChips button', b => b.map(x => x.innerText.replace(/\s+/g, ' '))),
+    ['เรา ฿190.09', 'มิน ฿272.48', 'บีม ฿47.08']);
+  assert.equal(await main(owner).textContent(), '📤 ส่งลิงก์ให้เพื่อน');
   await shot(guest, '06-guest-pick-name');
   await guest.click('#nameChips button:has-text("มิน")');
   await guest.waitForFunction(() => document.querySelector('#guestQr img')?.naturalWidth > 0);
@@ -216,10 +224,12 @@ try {
   await resend('slip2.png');
   await guest.waitForSelector('#due .pill.confirmed');
   assert.match(await guest.textContent('#guestMessage'), /จ่ายเรียบร้อย/);
+  assert.ok(await guest.$('.confetti'), 'paid slip throws confetti');
   assert.ok(await main(guest).isDisabled());
-  await owner.click('#actionMain');   // อัปเดตสถานะ
+  await owner.click('#actionBack');   // 🔄 refresh status
   await owner.waitForSelector('#statusList .pill.confirmed');
   assert.match(await owner.textContent('#statusList'), /🤖 อัตโนมัติ/);
+  assert.match(await owner.textContent('#statusList .sum-hero'), /เก็บแล้ว 1\/3 คน฿272\.48จากยอดรวม ฿509\.64/);
   await shot(owner, '08b-step5-auto');
   // the owner can still undo it
   await owner.click('#statusList button:has-text("ดูสลิป")');
@@ -232,7 +242,7 @@ try {
   await resend('slip3.png');
   await guest.waitForFunction(() => document.querySelector('#guestMessage').textContent.includes('ชื่อผู้รับในสลิป'));
   await guest.waitForSelector('#due .pill.submitted');
-  await owner.click('#actionMain');
+  await owner.click('#actionBack');
   assert.match(await owner.textContent('#statusList .check-note'), /ชื่อผู้รับในสลิป \(นาย สมศักดิ์ ม\) ไม่ตรงกับ สมชาย ใจดี/);
   await owner.click('#statusList button:has-text("ดูสลิป")');
   await owner.click('#statusList button:has-text("เงินเข้าแล้ว")');

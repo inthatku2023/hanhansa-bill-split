@@ -52,7 +52,13 @@
         .btn:disabled { opacity: .5; }
         .btn.alt { border: 2px solid #a9e5b5; background: #e6f9e9; color: #268d45; }
         .btn.danger { border: 2px solid #e77a7a; border-bottom: 4px solid #c74444; background: #fff1f1; color: #bc2929; }
-        .btn:active:not(:disabled) { transform: translateY(2px); }
+        .btn, .chip, .role, .icon-btn, .unit, .stepper button, .tabs button, .seg button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform .12s ease, background-color .2s, color .2s; }
+        .btn:active:not(:disabled), .chip:active, .icon-btn:active, .unit:active { transform: translateY(2px) scale(.97); }
+        .role:active { transform: translateY(3px) scale(.98); }
+        .stepper button:active, .tabs button:active, .seg button:active { transform: scale(.94); }
+        .press, .chip.on.press { animation: squish .34s cubic-bezier(.3, 1.6, .5, 1); }
+        .btn.loading::before { content: ''; display: inline-block; width: 15px; height: 15px; margin-right: 8px; border: 3px solid rgba(255, 255, 255, .45); border-top-color: #fff; border-radius: 50%; vertical-align: -2px; animation: spin .7s linear infinite; }
+        .icon-btn { flex-shrink: 0; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: #eef3ec; color: #8a9b8e; font: inherit; font-size: 15px; font-weight: 900; cursor: pointer; }
         .wide { width: 100%; margin-top: 12px; }
         .back { padding: 8px 0; border: 0; background: transparent; color: #538060; font: inherit; font-weight: 800; }
         .input { width: 100%; min-width: 0; padding: 10px; border: 2px solid #dbe8da; border-radius: 12px; font: inherit; font-size: 17px; }
@@ -89,7 +95,6 @@
         .menuitem { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #e5eee3; font-size: 17px; }
         .menuitem .btn { flex-shrink: 0; min-height: 40px; padding: 8px 14px; }
         .menuitem small { display: block; color: #778d7d; font-size: 14px; }
-        .menuitem small.need { color: #ad6d0e; font-weight: 700; }
         .charges { margin-top: 14px; padding: 4px 12px 10px; border: 2px solid #dff0dc; border-radius: 16px; background: #f4fbf3; }
         .charges .row { margin: 8px 0; }
         .charges input[type=number] { width: 84px; }
@@ -175,9 +180,50 @@
         .guide { margin: 10px 0 0; padding-left: 24px; color: #3f5a47; font-size: 15px; text-align: left; }
         .guide li { margin: 3px 0; }
 
+        .meter { height: 10px; margin-top: 10px; overflow: hidden; border-radius: 10px; background: rgba(255, 255, 255, .16); }
+        .meter i { display: block; height: 100%; border-radius: 10px; background: #58cc71; transition: width .7s cubic-bezier(.3, 1.3, .5, 1); }
+        .name-grid small { display: block; margin-top: 2px; color: #5d7363; font-size: 14px; font-weight: 700; }
+        .name-grid .paid { opacity: .65; }
+
+        .step:not(.hidden), section:not(.hidden), #payView:not(.hidden) { animation: rise .28s ease-out; }
+        .card.swap { animation: slideIn .3s cubic-bezier(.3, 1.3, .5, 1); }
+
+        .loader { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(239, 249, 238, .96); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: fadeIn .2s ease-out; }
+        .loader.out { animation: fadeOut .25s ease-in forwards; }
+        .loader-card { width: min(300px, 84vw); padding: 26px 22px 22px; border: 2px solid #e0ecdd; border-bottom-width: 5px; border-radius: 28px; background: #fff; text-align: center; animation: popIn .4s cubic-bezier(.3, 1.5, .5, 1); }
+        .hop { position: relative; height: 100px; }
+        .frog { display: inline-block; font-size: 64px; line-height: 1; transform-origin: 50% 100%; animation: hop .9s ease-in-out infinite; }
+        .hop .shadow { position: absolute; bottom: 0; left: 50%; width: 56px; height: 10px; margin-left: -28px; border-radius: 50%; background: rgba(39, 65, 49, .14); animation: shadow .9s ease-in-out infinite; }
+        .foods span { display: inline-block; margin: 0 3px; font-size: 26px; animation: wave 1.2s ease-in-out infinite; }
+        .foods span:nth-child(2) { animation-delay: .15s; }
+        .foods span:nth-child(3) { animation-delay: .3s; }
+        .foods span:nth-child(4) { animation-delay: .45s; }
+        #loaderText { min-height: 1.5em; margin: 14px 0 12px; color: #267e46; font-size: 17px; font-weight: 850; }
+        #loaderText.swap { animation: rise .3s ease-out; }
+        .loader-bar { height: 10px; overflow: hidden; border-radius: 10px; background: #e4eae0; }
+        .loader-bar i { display: block; width: 40%; height: 100%; border-radius: 10px; background: #58cc71; animation: slide 1.1s ease-in-out infinite; }
+
+        .confetti { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
+        .confetti span { position: absolute; top: -40px; font-size: 26px; animation: fall 2.3s cubic-bezier(.2, .6, .4, 1) forwards; }
+        .confetti .bit { width: 10px; height: 14px; border-radius: 3px; }
+
         @keyframes bob { 50% { transform: translateY(-7px); } }
+        @keyframes squish { 35% { transform: scale(.93, .9); } 70% { transform: scale(1.04); } }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(28px) rotate(1.5deg); } }
+        @keyframes fadeIn { from { opacity: 0; } }
+        @keyframes fadeOut { to { opacity: 0; } }
+        @keyframes popIn { from { opacity: 0; transform: scale(.85) translateY(10px); } }
+        @keyframes hop { 0%, 100% { transform: translateY(30px) scale(1.12, .86); } 18% { transform: translateY(26px) scale(.94, 1.08); } 50% { transform: translateY(-6px) rotate(-4deg); } 82% { transform: translateY(28px) scale(1.02, .98); } }
+        @keyframes shadow { 50% { opacity: .5; transform: scale(.55); } }
+        @keyframes wave { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-10px) rotate(-8deg); } }
+        @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+        @keyframes fall { to { transform: translate(var(--dx), 110vh) rotate(var(--r)); } }
         @keyframes pop { 50% { transform: scale(1.08); } }
-        @media (prefers-reduced-motion: reduce) { .art, .chip.on { animation: none; } }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+        }
     </style>
 </head>
 
@@ -376,6 +422,15 @@
             </div>
         </section>
     </main>
+
+    <div id="loader" class="loader hidden" role="status" aria-live="polite">
+        <div class="loader-card">
+            <div class="hop" aria-hidden="true"><span class="frog">🐸</span><span class="shadow"></span></div>
+            <div class="foods" aria-hidden="true"><span>🍜</span><span>🍣</span><span>🧋</span><span>🍰</span></div>
+            <p id="loaderText"></p>
+            <div class="loader-bar" aria-hidden="true"><i></i></div>
+        </div>
+    </div>
 
     <div id="actionBar" class="actionbar hidden">
         <div class="inner">
@@ -610,6 +665,7 @@
       back.onclick = cfg.back.fn;
     }
     const main = $('actionMain');
+    main.classList.remove('loading');
     main.textContent = cfg.main.label;
     main.disabled = !!cfg.main.disabled;
     main.onclick = cfg.main.fn;
@@ -618,6 +674,69 @@
   function busy(target, label) {
     target.disabled = true;
     target.textContent = label;
+    target.classList.add('loading');
+  }
+
+  const LOADER_LINES = {
+    create: ['กำลังจัดโต๊ะ…', 'ปูผ้าปูโต๊ะให้นะ…', 'เรียกกบมาช่วยคิดเลข…', 'เกือบเสร็จแล้ว…'],
+    join: ['กำลังเปิดประตูห้อง…', 'หาโต๊ะของเราอยู่…', 'เกือบถึงแล้ว…'],
+    save: ['กำลังบันทึกบิล…', 'คิดยอดของแต่ละคน…', 'เตรียม QR ให้เพื่อน…'],
+    slip: ['กบกำลังส่องสลิป 🔍', 'เช็กยอดเงิน…', 'เช็กชื่อผู้รับ…', 'อีกนิดเดียว…'],
+  };
+  let loaderTimer = null, loaderShownAt = 0, loaderRun = 0;
+  function showLoader(kind) {
+    const lines = LOADER_LINES[kind], box = $('loader'), text = $('loaderText');
+    let i = 0;
+    loaderRun += 1;
+    text.textContent = lines[0];
+    box.classList.remove('hidden', 'out');
+    loaderShownAt = Date.now();
+    clearInterval(loaderTimer);
+    loaderTimer = setInterval(() => {
+      if (i >= lines.length - 1) return;
+      i += 1;
+      text.textContent = lines[i];
+      text.classList.remove('swap'); void text.offsetWidth; text.classList.add('swap');
+    }, 1500);
+  }
+  // Stays up for at least `minMs` so the animation does not just flash.
+  async function hideLoader(minMs = 0) {
+    const run = loaderRun;
+    const wait = loaderShownAt + minMs - Date.now();
+    if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    if (run !== loaderRun) return;
+    clearInterval(loaderTimer);
+    const box = $('loader');
+    box.classList.add('out');
+    setTimeout(() => { if (run === loaderRun) box.classList.add('hidden'); }, 250);
+  }
+
+  function celebrate() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const layer = el('div', 'confetti');
+    const emoji = ['🎉', '✨', '🐸', '💚', '🎊'], colors = ['#58cc71', '#f8cf57', '#ff8fa3', '#7cc4ff', '#b48cff'];
+    for (let i = 0; i < 30; i++) {
+      const bit = i % 3 === 0 ? el('span', null, emoji[i % emoji.length]) : el('span', 'bit');
+      if (!bit.textContent) bit.style.background = colors[i % colors.length];
+      bit.style.left = Math.random() * 100 + '%';
+      bit.style.animationDelay = Math.random() * .4 + 's';
+      bit.style.setProperty('--dx', Math.round(Math.random() * 120 - 60) + 'px');
+      bit.style.setProperty('--r', Math.round(Math.random() * 720 - 360) + 'deg');
+      layer.append(bit);
+    }
+    document.body.append(layer);
+    setTimeout(() => layer.remove(), 3000);
+  }
+
+  async function shareJoinLink() {
+    const url = joinUrl(room.room_code);
+    if (navigator.share) {
+      try { await navigator.share({ title: 'หารหรรษา', text: 'ห้อง ' + room.room_code + ' กดเข้ามาดูยอดของตัวเองได้เลย', url }); } catch (e) { /* closed */ }
+      return;
+    }
+    try { await navigator.clipboard.writeText(url); $('actionHint').textContent = 'คัดลอกลิงก์แล้ว วางในแชทได้เลย'; }
+    catch (e) { collectTab = 'invite'; renderCollect(); return; }
+    $('actionHint').classList.remove('hidden');
   }
 
   const newBill = (kind = 'restaurant') => ({
@@ -888,9 +1007,14 @@
     } else {
       const members = (collectData && collectData.members) || [];
       const paid = members.filter(m => m.payment_status === 'confirmed').length;
+      let main;
+      if (hostHasQr === false) main = { label: '📷 เลือกรูป QR รับเงิน', fn: () => { collectTab = 'qr'; renderCollect(); $('payQrFile').click(); } };
+      else if (members.length && paid === members.length) main = { label: '🎉 เก็บครบแล้ว', disabled: true, fn: () => {} };
+      else main = { label: '📤 ส่งลิงก์ให้เพื่อน', fn: shareJoinLink };
       setAction({
         hint: members.length ? 'จ่ายแล้ว ' + paid + ' จาก ' + members.length + ' คน' : 'ดูว่าใครโอนแล้วบ้าง',
-        main: { label: 'อัปเดตสถานะ', fn: () => { collectTab = 'status'; renderCollect(); loadCollect(); } },
+        back: { label: '🔄', aria: 'อัปเดตสถานะ', fn: () => { collectTab = 'status'; renderCollect(); loadCollect(); } },
+        main,
       });
     }
   }
@@ -1037,8 +1161,7 @@
         const text = el('span', null, icon(item.name) + ' ' + item.name + ' · ' + money(item.price));
         if (!(Number(item.price) > 0)) text.append(el('small', null, 'ราคา 0 ไม่ต้องหาร'));
         else if (item.eaters.length) text.append(el('small', null, item.eaters.map(e => room.members[e]).join(', ')));
-        else text.append(el('small', 'need', 'ยังไม่ได้เลือกคนกิน'));
-        const del = button('btn alt', 'ลบ', () => { bill.items.splice(i, 1); persist(); renderHost(); });
+        const del = button('icon-btn', '✕', () => { bill.items.splice(i, 1); persist(); renderHost(); });
         del.setAttribute('aria-label', 'ลบ ' + item.name);
         line.append(text, del);
         list.append(line);
@@ -1062,6 +1185,11 @@
     $('questBill').classList.toggle('hidden', room.bills.length < 2);
     $('questBill').textContent = billIcon(bill) + ' ' + billLabel(bill, b);
     $('progressBar').style.width = ((pos + 1) / order.length * 100) + '%';
+    const card = $('icon').parentElement;
+    if (card.dataset.key !== questKey) {
+      card.dataset.key = questKey;
+      card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap');
+    }
     $('icon').textContent = info.emoji;
     $('title').textContent = f.name;
     $('price').textContent = money(f.price);
@@ -1150,6 +1278,7 @@
     persist();
     const expected = calc().total;
     busy($('actionMain'), 'กำลังบันทึก…');
+    showLoader('save');
     try {
       await api({
         action: 'save-bill', room_code: room.room_code, owner_token: room.owner_token,
@@ -1160,6 +1289,7 @@
           delivery_fee: b.delivery_fee, platform_fee: b.platform_fee, discount: b.discount, discount_type: b.discount_type,
         })),
       });
+      await hideLoader(1100);
       room.published = true;
       room.step = 5;
       persist();
@@ -1170,6 +1300,7 @@
       await loadHostQR();
       await loadCollect(expected);
     } catch (e) {
+      await hideLoader();
       alert('บันทึกไม่สำเร็จ: ' + e.message);
       renderHostActions();
     }
@@ -1237,7 +1368,18 @@
   function renderStatusList() {
     const box = $('statusList');
     if (!collectData) return;
-    box.replaceChildren(el('div', 'total', 'ยอดรวม ' + money(collectData.grand_total)));
+    const all = collectData.members || [];
+    const done = all.filter(m => m.payment_status === 'confirmed');
+    const collected = done.reduce((t, m) => t + Number(m.amount_to_pay || 0), 0);
+    const grand = Number(collectData.grand_total) || 0;
+    const head = el('div', 'sum-hero');
+    head.append(el('small', null, 'เก็บแล้ว ' + done.length + '/' + all.length + ' คน'), el('strong', 'collected', money(collected)),
+      el('small', null, 'จากยอดรวม ' + money(grand)));
+    const meter = el('div', 'meter'), fill = el('i');
+    fill.style.width = (grand > 0 ? Math.min(100, collected / grand * 100) : 0) + '%';
+    meter.append(fill);
+    head.append(meter);
+    box.replaceChildren(head);
     const order = { submitted: 0, rejected: 1, pending: 2, confirmed: 3 };
     const members = (collectData.members || []).slice()
       .sort((a, b) => order[statusKey(a.payment_status)] - order[statusKey(b.payment_status)]);
@@ -1309,6 +1451,7 @@
     return box;
   }
 
+  let celebrated = null, wasPaying = false;
   async function loadCollect(expectedTotal) {
     try {
       const status = await api({ action: 'status', room_code: room.room_code });
@@ -1320,6 +1463,12 @@
       const slipsByMember = {};
       payments.forEach(p => { slipsByMember[String(p.member_id)] = p; });
       collectData = { members: status.members || [], grand_total: status.grand_total, slips: slipsByMember };
+      const everyonePaid = collectData.members.length && collectData.members.every(m => m.payment_status === 'confirmed');
+      if (everyonePaid && celebrated !== room.room_code) {
+        celebrated = room.room_code;
+        if (wasPaying) { celebrate(); hostMessage('🎉 เก็บเงินครบทุกคนแล้ว'); }
+      }
+      wasPaying = !everyonePaid;
       if (expectedTotal != null && Number.isFinite(Number(status.grand_total)) &&
           Math.abs(Number(status.grand_total) - expectedTotal) > Math.max(1, room.members.length * 0.5)) {
         hostMessage('ยอดในระบบ ' + money(status.grand_total) + ' ไม่ตรงกับที่คิดในเครื่อง ' +
@@ -1426,7 +1575,11 @@
           window.scrollTo(0, 0);
         });
         b.append(el('div', null, member.member_name));
-        if (member.payment_status === 'confirmed') b.append(el('small', null, 'จ่ายแล้ว'));
+        const status = statusKey(member.payment_status);
+        b.append(el('small', null, status === 'confirmed' ? '✅ จ่ายแล้ว'
+          : !(Number(member.amount_to_pay) > 0) ? 'ไม่ต้องจ่าย'
+            : money(member.amount_to_pay) + (status === 'submitted' ? ' · รอตรวจ' : '')));
+        if (status === 'confirmed') b.classList.add('paid');
         chips.append(b);
       });
       if (view === 'guestRoom') setAction(null);
@@ -1479,8 +1632,10 @@
     if (!ROOM_CODE_RE.test(code)) { $('joinMessage').textContent = 'รหัสห้องเป็นตัวเลข 4 หรือ 8 หลัก'; return; }
     joinButton.disabled = true;
     $('joinMessage').textContent = 'กำลังเข้าห้อง…';
+    showLoader('join');
     try {
       const data = await api({ action: 'join-room', room_code: code });
+      await hideLoader(900);
       guestData = { ...data, room_code: data.room_code || code };
       $('guestCode').textContent = guestData.room_code;
       const members = guestData.members || [];
@@ -1495,6 +1650,7 @@
       renderGuest();
       loadGuestQR();
     } catch (e) {
+      await hideLoader();
       $('joinMessage').textContent = e.message;
       show('guest');
     } finally {
@@ -1522,14 +1678,18 @@
     if (!m || !file) return;
     busy($('actionMain'), 'กำลังเช็กสลิป…');
     guestMessage('');
+    let result = null;
     try {
       const slip_base64 = await imageToJpeg(file, 1600, 0.88);
-      const result = await api({ action: 'submit-payment', room_code: guestData.room_code, member_id: m.id, slip_base64 });
+      showLoader('slip');
+      try { result = await api({ action: 'submit-payment', room_code: guestData.room_code, member_id: m.id, slip_base64 }); }
+      finally { await hideLoader(); }
       const reasons = Array.isArray(result.reasons) ? result.reasons : [];
       guestMessage(result.status === 'confirmed' ? (result.message || 'จ่ายเรียบร้อย ✅')
         : reasons.length ? 'เช็กอัตโนมัติไม่ผ่าน: ' + reasons[0] + ' รอคนเปิดบิลดู หรือส่งสลิปใหม่'
           : (result.message || 'ส่งสลิปแล้ว รอคนเปิดบิลเช็ก'));
       try { await refreshGuest(); } catch (e) { /* best effort */ }
+      if (result.status === 'confirmed') celebrate();
     } catch (e) {
       guestMessage(e.message);
     } finally {
@@ -1662,16 +1822,25 @@
   $('hostRole').onclick = async () => {
     const b = $('hostRole');
     b.disabled = true;
+    showLoader('create');
     try {
       const r = await api({ action: 'create-room' });
+      await hideLoader(1400);
       openRoom(newRoom(r.room_code, r.owner_token));
     } catch (e) {
+      await hideLoader();
       alert(e.message);
     } finally {
       b.disabled = false;
     }
   };
   $('guestRole').onclick = () => show('guest');
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('.btn, .chip, .role, .icon-btn, .unit, .stepper button, .tabs button, .seg button');
+    if (!t || t.disabled) return;
+    t.classList.remove('press'); void t.offsetWidth; t.classList.add('press');
+  }, true);
+  document.addEventListener('animationend', e => { if (e.animationName === 'squish') e.target.classList.remove('press'); });
   $('resumeGuest').onclick = () => joinRoom($('resumeGuestCode').textContent);
   document.querySelectorAll('[data-home]').forEach(b => {
     b.onclick = () => {
